@@ -299,12 +299,11 @@ body:not(.has-preloader) .preloader { display: none; }
     font-weight: 700;
     font-size: clamp(4rem, 14vw, 7rem);
     letter-spacing: -.06em;
-    background: linear-gradient(120deg, #22d3ee, #8b5cf6, #f472b6, #22d3ee);
-    background-size: 300% 100%;
+    background: linear-gradient(120deg, #22d3ee, #8b5cf6, #f472b6);
     -webkit-background-clip: text;
             background-clip: text;
     color: transparent;
-    animation: gradMove 2s linear infinite, plLogo 1s var(--spring) both;
+    animation: plLogo 1s var(--spring) both;
 }
 .pl-bolt {
     font-size: clamp(2.2rem, 7vw, 3.6rem);
