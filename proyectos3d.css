@@ -1,0 +1,249 @@
+/* ============================================================
+   PROYECTOS 3D — presentación cinematográfica por proyecto
+   Izquierda: tarjeta original del proyecto · Derecha: escena 3D
+   La lógica (Three.js + scroll) vive en proyectos3d.js
+   ============================================================ */
+
+/* position: sticky necesita que <body> no sea contenedor de scroll.
+   overflow-x: clip recorta igual que hidden pero sin romper sticky. */
+@supports (overflow: clip) {
+    body { overflow-x: clip; }
+}
+
+:root { --p3d-nav: 72px; --p3d-cw: 960px; }
+@media (min-width: 1200px) { :root { --p3d-cw: 1140px; } }
+@media (min-width: 1400px) { :root { --p3d-cw: 1320px; } }
+
+/* Numeración 01–08 de las tarjetas (antes la reiniciaba .row) */
+#proyectos .p3d-list { counter-reset: proj; }
+
+.p3d { position: relative; }
+
+.p3d-pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+}
+
+.p3d-grid {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 3.5rem);
+    padding: calc(var(--p3d-nav) + 1rem) 0 1.5rem max(1.25rem, calc((100vw - var(--p3d-cw)) / 2 + .75rem));
+}
+
+/* Recorrido de scroll durante el que la sección queda fijada */
+.p3d-spacer { height: 230vh; }
+
+/* ---------- Columna izquierda: información ---------- */
+.p3d-info {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 540px;
+    justify-self: start;
+}
+.p3d-info .project-card { height: auto !important; }
+.p3d-info .project-card h5 { font-size: clamp(1.45rem, 2.2vw, 2rem); }
+.p3d-info .project-card .card-body > p[style] { font-size: 1rem !important; }
+
+/* Tarjetas muy altas: se compactan (lo decide fitInfo() en proyectos3d.js) para que la
+   descripción nunca salga de la pantalla fijada ni se desplace con el scroll.
+   Aplica igual a cualquier proyecto nuevo (incluido el 8). */
+.p3d--tight .p3d-info .project-card .card-body > p[style],
+.p3d--compact .p3d-info .project-card .card-body > p[style] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    flex: none !important;
+}
+.p3d--compact .p3d-info .project-card .card-body > p[style] {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+.p3d--compact .p3d-info .project-card .card-body > .flex-wrap { display: none !important; }
+.p3d--compact .p3d-info .project-card .card-body > .gap-2 { margin-top: .6rem; }
+
+/* Indicador de progreso: PC → acercamiento → celular */
+.p3d-steps {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-top: 1.1rem;
+    padding-left: .25rem;
+}
+.p3d-step {
+    display: grid;
+    place-items: center;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    font-size: .95rem;
+    color: var(--text2);
+    background: var(--glass-flat);
+    border: 1px solid var(--border);
+    transition: color .35s, border-color .35s, box-shadow .35s, transform .45s var(--spring);
+}
+.p3d-step.is-active {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    box-shadow: 0 0 18px -4px var(--glow);
+    transform: scale(1.08);
+}
+.p3d-bar {
+    position: relative;
+    flex: 1;
+    height: 3px;
+    margin-left: .4rem;
+    border-radius: 3px;
+    background: var(--border);
+    overflow: hidden;
+}
+.p3d-bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--grad);
+    transform-origin: left center;
+    transform: scaleX(var(--p3d-p, 0));
+    box-shadow: 0 0 10px var(--accent);
+}
+
+/* ---------- Columna derecha: escena 3D ---------- */
+.p3d-stage {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    isolation: isolate;
+}
+.p3d-stage::before {
+    /* halo de color del sistema "Voltaje" detrás de los dispositivos */
+    content: '';
+    position: absolute;
+    inset: 8% 6% 4% 0;
+    z-index: -1;
+    border-radius: 50%;
+    background:
+        radial-gradient(45% 40% at 42% 52%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+        radial-gradient(40% 38% at 70% 62%, color-mix(in srgb, var(--accent2) 18%, transparent), transparent 70%);
+    filter: blur(10px);
+    opacity: .9;
+    pointer-events: none;
+}
+.p3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s ease;
+    /* bordes suavizados: la escena se funde con el fondo del portafolio */
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%), linear-gradient(to top, transparent 0, #000 9%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 9%), linear-gradient(to top, transparent 0, #000 9%);
+    mask-composite: intersect;
+}
+.p3d-stage.is-ready .p3d-canvas { opacity: 1; }
+
+.p3d-loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    transition: opacity .5s;
+}
+.p3d-loader span {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    animation: p3dSpin 1s linear infinite;
+}
+.p3d-stage.is-ready .p3d-loader { opacity: 0; }
+.p3d-stage.is-ready .p3d-loader span { animation: none; }
+
+.p3d-hint {
+    position: absolute;
+    left: 50%; bottom: 4%;
+    transform: translateX(-50%);
+    font-size: 1.35rem;
+    color: var(--text2);
+    opacity: .7;
+    pointer-events: none;
+    animation: p3dHint 1.8s ease-in-out infinite;
+    transition: opacity .4s;
+}
+.p3d.is-moving .p3d-hint, .p3d-stage:not(.is-ready) .p3d-hint { opacity: 0; animation: none; }
+
+/* Solo si WebGL no está disponible: captura estática */
+.p3d-fallback { display: none; }
+.p3d--static .p3d-fallback {
+    display: block;
+    position: absolute;
+    left: 6%; right: 4%; top: 50%;
+    transform: translateY(-50%);
+    width: 90%;
+    border-radius: 14px;
+    border: 10px solid #0b0d14;
+    box-shadow: var(--shadow-lg);
+}
+.p3d--static .p3d-loader, .p3d--static .p3d-hint { display: none; }
+
+/* Proyecto sin capturas (en desarrollo): tarjeta original centrada */
+.p3d-extra { display: flex; justify-content: center; margin-top: 3rem; }
+.p3d-extra-item { width: 100%; max-width: 440px; }
+
+@keyframes p3dSpin { to { transform: rotate(360deg); } }
+@keyframes p3dHint {
+    0%, 100% { transform: translate(-50%, 0); }
+    50%      { transform: translate(-50%, 6px); }
+}
+
+/* ---------- Tablet y celular ---------- */
+@media (max-width: 991.98px) {
+    .p3d-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: .6rem;
+        padding: calc(var(--p3d-nav) + .35rem) 1rem 1rem;
+    }
+    .p3d-stage { order: -1; }
+    .p3d-info { justify-self: center; max-width: 640px; }
+    .p3d-spacer { height: 210vh; height: 210svh; }
+
+    .p3d-info .project-card .card-body { padding: 1rem 1.15rem !important; }
+    .p3d-info .project-card h5 { font-size: 1.3rem; margin-bottom: .2rem !important; }
+    .p3d-info .project-card .project-type { margin-bottom: .5rem; }
+    .p3d-info .project-card .card-body > p[style] { font-size: .88rem !important; margin-bottom: .3rem; }
+    .p3d-info .project-card .card-body::before { font-size: 3.2rem; }
+    .p3d-info .project-card .my-3 { margin: .55rem 0 !important; }
+    .p3d-steps { display: none; }
+    .p3d-canvas {
+        -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12%);
+        mask-image: linear-gradient(to top, transparent 0, #000 12%);
+    }
+    .p3d-hint { display: none; }
+
+    /* Si la tarjeta es demasiado alta para compartir pantalla con el 3D,
+       la información va primero y solo la escena queda fijada. */
+    .p3d--flow { display: flex; flex-direction: column; }
+    .p3d--flow .p3d-pin, .p3d--flow .p3d-grid { display: contents; }
+    .p3d--flow .p3d-info { padding: 1.5rem 1rem 1rem; margin: 0 auto; }
+    .p3d--flow .p3d-stage {
+        position: sticky;
+        top: var(--p3d-nav);
+        height: calc(100vh - var(--p3d-nav));
+        height: calc(100svh - var(--p3d-nav));
+        width: 100%;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .p3d-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
