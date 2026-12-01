@@ -1,0 +1,623 @@
+/* ============================================================
+   PROYECTOS 3D — experiencia cinematográfica controlada por scroll
+   ------------------------------------------------------------
+   Sistema reutilizable para todas las <article class="p3d">:
+     · data-shots="1|2|3"  → 1 = PC inicial, 2 = PC durante el scroll, 3 = celular
+     · Izquierda: la tarjeta original del proyecto (HTML intacto)
+     · Derecha: escena Three.js con laptop y celular modelados en 3D
+   El progreso de la animación = posición del scroll dentro de la
+   sección fijada (sticky). Si el scroll se detiene, la escena también.
+   Rendimiento: un único contexto WebGL (fuera del DOM) dibuja la escena de
+   cada sección visible y la copia a un <canvas> 2D dentro de su escenario.
+   Así las texturas se suben una sola vez, no hay desfase con el scroll y
+   solo se dibuja cuando algo cambia.
+   ============================================================ */
+
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const range = (v, a, b) => clamp((v - a) / (b - a));
+const smooth = t => t * t * (3 - 2 * t);
+const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const DEG = Math.PI / 180;
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const isSmall = () => innerWidth < 992;
+
+/* ------------------------------------------------------------
+   1. ESCENA: medidas y coreografía (unidades de escena)
+   ------------------------------------------------------------ */
+const LX = -0.55;                    // posición X del laptop
+const PHONE = { W: 0.72, H: 1.48, D: 0.08 };
+const DOCK = new THREE.Vector3(1.75, 0, 0.42);
+const SCREEN = { W: 2.74, H: 1.56 }; // pantalla del laptop (≈16:9)
+const LID_OPEN = -15 * DEG, LID_CLOSED = 88 * DEG;
+
+// Celular: reposo (apoyado en su base) → protagonista (horizontal, frente a la cámara)
+const PHONE_REST = { pos: new THREE.Vector3(DOCK.x, 0.1 + PHONE.H / 2 * Math.cos(.2), DOCK.z - PHONE.H / 2 * Math.sin(.2)), rot: new THREE.Vector3(-.2, -.32, 0) };
+const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Vector3(0, 0, Math.PI / 2) };
+
+// Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
+const KEYS = [
+    { p: 0.00, t: [0.15, 0.70, -0.30], d: [0.10, 0.30, 1], w: 4.7, h: 2.7 },  // plano general
+    { p: 0.14, t: [-0.05, 0.84, -0.50], d: [0.02, 0.27, 1], w: 4.1, h: 2.5 },  // empieza el acercamiento
+    { p: 0.38, t: [LX, 1.12, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
+    { p: 0.52, t: [LX + .05, 1.10, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
+    { p: 0.66, t: [0.75, 0.95, 0.20], d: [0.30, 0.20, 1], w: 3.4, h: 2.2 },   // transición PC → celular
+    { p: 0.82, t: [1.45, 1.05, 1.05], d: [0.05, 0.06, 1], w: 1.95, h: 1.15 }, // celular protagonista
+    { p: 1.00, t: [1.36, 1.03, 0.95], d: [0.20, 0.12, 1], w: 2.15, h: 1.3 }   // cierre: el celular sigue como protagonista
+].map(k => ({ ...k, t: new THREE.Vector3(...k.t), d: new THREE.Vector3(...k.d).normalize() }));
+
+/* ------------------------------------------------------------
+   2. GEOMETRÍAS AUXILIARES
+   ------------------------------------------------------------ */
+function roundedShape(w, h, r) {
+    const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y);
+    s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+}
+// Plano con esquinas redondeadas y UV 0..1 (rotateUV: para la pantalla horizontal del celular)
+function roundedPlane(w, h, r, rotateUV = false) {
+    const g = new THREE.ShapeGeometry(roundedShape(w, h, r), 10);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+        const u = (pos.getX(i) + w / 2) / w, v = (pos.getY(i) + h / 2) / h;
+        if (rotateUV) uv.setXY(i, 1 - v, u); else uv.setXY(i, u, v);
+    }
+    uv.needsUpdate = true;
+    return g;
+}
+// Bloque con esquinas redondeadas en planta y borde biselado (cuerpo del celular, tapa, base)
+function roundedSlab(w, h, depth, r, bevel) {
+    const g = new THREE.ExtrudeGeometry(roundedShape(w - bevel * 2, h - bevel * 2, Math.max(.001, r - bevel)), {
+        depth: Math.max(.001, depth - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel,
+        bevelSegments: 4, curveSegments: 10
+    });
+    g.translate(0, 0, -(depth - bevel * 2) / 2);
+    g.computeVertexNormals();
+    return g;
+}
+function canvasTexture(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+
+/* ------------------------------------------------------------
+   3. MATERIAL DE PANTALLA (capturas reales + transición)
+   Ajusta la captura al ancho de la pantalla como un navegador:
+   si es más alta se desplaza (pan), si es más ancha se rellena
+   con el color de su borde. uMix hace una transición tipo barrido.
+   ------------------------------------------------------------ */
+function screenMaterial(aspect) {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            tA: { value: null }, tB: { value: null }, hasA: { value: 0 }, hasB: { value: 0 },
+            aspS: { value: aspect }, aspA: { value: 1.6 }, aspB: { value: 1.6 },
+            aTop: { value: new THREE.Color() }, aBot: { value: new THREE.Color() },
+            bTop: { value: new THREE.Color() }, bBot: { value: new THREE.Color() },
+            panA: { value: 0 }, panB: { value: 0 }, uMix: { value: 0 }, uPower: { value: 0 },
+            uAccent: { value: new THREE.Color('#22d3ee') }, uAccent2: { value: new THREE.Color('#8b5cf6') },
+            uOff: { value: new THREE.Color('#05060b') }
+        },
+        vertexShader: /* glsl */`
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */`
+            uniform sampler2D tA, tB;
+            uniform float hasA, hasB, aspS, aspA, aspB, panA, panB, uMix, uPower;
+            uniform vec3 aTop, aBot, bTop, bBot, uAccent, uAccent2, uOff;
+            varying vec2 vUv;
+            vec3 shot(sampler2D t, float aspI, float pan, vec3 top, vec3 bot, vec2 uv) {
+                float h = aspS / aspI;
+                float ty = 1.0 - uv.y, iy;
+                if (h >= 1.0) iy = ty / h + pan * (1.0 - 1.0 / h);
+                else iy = (ty - (1.0 - h) * 0.5) / h;
+                if (iy < 0.0) return top;
+                if (iy > 1.0) return bot;
+                return texture2D(t, vec2(uv.x, 1.0 - iy)).rgb;
+            }
+            void main() {
+                vec3 off = uOff + vec3(0.010, 0.012, 0.030) * (1.0 - vUv.y) + uAccent2 * 0.035 * smoothstep(0.2, 1.0, vUv.x * vUv.y);
+                vec3 a = hasA > 0.5 ? shot(tA, aspA, panA, aTop, aBot, vUv) : off;
+                vec3 b = hasB > 0.5 ? shot(tB, aspB, panB, bTop, bBot, vUv) : a;
+                float ty = 1.0 - vUv.y, soft = 0.16;
+                float edge = uMix * (1.0 + soft) - soft;
+                float w = 1.0 - smoothstep(edge, edge + soft, ty);
+                vec3 col = mix(a, b, w);
+                float live = step(0.002, uMix) * step(uMix, 0.998);
+                col += mix(uAccent, uAccent2, vUv.x) * exp(-abs(ty - edge - soft * 0.5) * 38.0) * 0.55 * live;
+                col = mix(off, col, uPower);
+                vec2 q = vUv - 0.5;
+                col *= 1.0 - dot(q, q) * 0.22;
+                col += smoothstep(0.62, 0.95, vUv.x * 0.55 + vUv.y * 0.65) * 0.045;
+                gl_FragColor = vec4(col, 1.0);
+                #include <colorspace_fragment>
+            }`
+    });
+}
+
+/* ------------------------------------------------------------
+   4. CAPTURAS: carga perezosa + caché compartida
+   ------------------------------------------------------------ */
+const texCache = new Map();
+let maxAniso = 4;
+function loadShot(url) {
+    if (texCache.has(url)) return texCache.get(url);
+    const pr = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+            // En pantallas pequeñas la captura se reduce a 1024 px (menos memoria de GPU en celulares)
+            let src = img;
+            const cap = isSmall() ? 1024 : 1600;
+            if (img.width > cap) {
+                const cv = document.createElement('canvas');
+                cv.width = cap; cv.height = Math.round(img.height * cap / img.width);
+                cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                src = cv;
+            }
+            const tex = new THREE.Texture(src);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = maxAniso;
+            tex.needsUpdate = true;
+            // color de los bordes superior/inferior (relleno cuando la captura es muy ancha)
+            const c = document.createElement('canvas'), cw = 48, ch = Math.max(2, Math.round(48 * img.height / img.width));
+            c.width = cw; c.height = ch;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, cw, ch);
+            const avg = y => {
+                const d = ctx.getImageData(0, y, cw, 1).data; let r = 0, g = 0, b = 0;
+                for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+                const n = d.length / 4;
+                return new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255, THREE.SRGBColorSpace);
+            };
+            resolve({ tex, aspect: img.width / img.height, top: avg(0), bot: avg(ch - 1) });
+        };
+        img.onerror = reject;
+        img.src = url;
+    });
+    texCache.set(url, pr);
+    return pr;
+}
+
+/* ------------------------------------------------------------
+   5. MODELOS 3D: laptop + celular (inspirados en las referencias:
+   formas suaves y redondeadas, aluminio claro, teclas oscuras,
+   celular de marco grafito con isla y cámara trasera)
+   ------------------------------------------------------------ */
+function buildRig(small) {
+    const scene = new THREE.Scene();
+    const rig = new THREE.Group(); scene.add(rig);
+
+    const alu = new THREE.MeshStandardMaterial({ color: 0xc3c7d6, metalness: .55, roughness: .3 });
+    const aluDark = new THREE.MeshStandardMaterial({ color: 0x9da2b3, metalness: .6, roughness: .38 });
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0x262a35, metalness: .15, roughness: .55 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x050609, metalness: .3, roughness: .12 });
+    const graphite = new THREE.MeshStandardMaterial({ color: 0x2b2f3a, metalness: .8, roughness: .28 });
+    const lens = new THREE.MeshStandardMaterial({ color: 0x0a0b10, metalness: .9, roughness: .08 });
+
+    /* ---- Laptop ---- */
+    const laptop = new THREE.Group(); laptop.position.x = LX; rig.add(laptop);
+
+    const base = new THREE.Mesh(roundedSlab(3.0, 2.05, 0.12, 0.14, 0.035), alu);
+    base.rotation.x = -Math.PI / 2; base.position.y = 0.06;
+    base.castShadow = true; base.receiveShadow = true; laptop.add(base);
+
+    // Teclado (instanciado: un solo draw call)
+    const rows = [
+        { d: .09, k: Array(14).fill(1) },
+        { d: .15, k: [...Array(13).fill(1), 1.6] },
+        { d: .15, k: [1.5, ...Array(12).fill(1), 1.1] },
+        { d: .15, k: [1.8, ...Array(11).fill(1), 1.8] },
+        { d: .15, k: [2.3, ...Array(10).fill(1), 2.3] },
+        { d: .15, k: [1, 1, 1, 1.3, 5.4, 1.3, 1, 1, 1] }
+    ];
+    const kbW = 2.5, gap = .024, keys = [];
+    let z = -0.88;
+    rows.forEach(r => {
+        const units = r.k.reduce((a, b) => a + b, 0);
+        const u = (kbW - gap * (r.k.length - 1)) / units;
+        let x = -kbW / 2;
+        r.k.forEach(k => { const w = k * u; keys.push([x + w / 2, z + r.d / 2, w, r.d]); x += w + gap; });
+        z += r.d + gap;
+    });
+    const keyGeo = new RoundedBoxGeometry(1, 1, 1, 2, .18);
+    const keyMesh = new THREE.InstancedMesh(keyGeo, keyMat, keys.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    keys.forEach(([x, kz, w, d], i) => {
+        m4.compose(new THREE.Vector3(x, 0.12 + 0.008, kz), q, new THREE.Vector3(w, 0.026, d));
+        keyMesh.setMatrixAt(i, m4);
+    });
+    keyMesh.castShadow = false; keyMesh.receiveShadow = true;
+    laptop.add(keyMesh);
+
+    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.05, 0.01, 0.62, 2, .004), aluDark);
+    pad.position.set(0, 0.121, 0.56); laptop.add(pad);
+
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.3, 20), aluDark);
+    hinge.rotation.z = Math.PI / 2; hinge.position.set(0, 0.13, -0.98); laptop.add(hinge);
+
+    // Tapa con bisagra
+    const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.155, -1.0); laptop.add(lidPivot);
+    const lid = new THREE.Mesh(roundedSlab(3.0, 1.95, 0.07, 0.12, 0.025), alu);
+    lid.position.set(0, 0.975, -0.035); lid.castShadow = true; lidPivot.add(lid);
+    const bezel = new THREE.Mesh(roundedPlane(2.9, 1.86, .09), glass);
+    bezel.position.set(0, 0.975, 0.0015); lidPivot.add(bezel);
+    const lapScreenMat = screenMaterial(SCREEN.W / SCREEN.H);
+    const lapScreen = new THREE.Mesh(roundedPlane(SCREEN.W, SCREEN.H, .025), lapScreenMat);
+    lapScreen.position.set(0, 1.03, 0.003); lidPivot.add(lapScreen);
+    const cam = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), lens);
+    cam.position.set(0, 1.875, 0.003); lidPivot.add(cam);
+    // Logo "SB" del portafolio en la parte trasera de la tapa
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({
+        transparent: true, depthWrite: false,
+        map: canvasTexture(256, 256, (x, w, h) => {
+            const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#22d3ee'); g.addColorStop(.55, '#8b5cf6'); g.addColorStop(1, '#f472b6');
+            x.fillStyle = g; x.font = '700 130px "Space Grotesk", "Plus Jakarta Sans", sans-serif';
+            x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SB', w / 2, h / 2 + 6);
+        })
+    }));
+    logo.rotation.y = Math.PI; logo.position.set(0, 0.975, -0.0715); lidPivot.add(logo);
+
+    /* ---- Celular + base ---- */
+    const dock = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.1, 0.5, 3, .04), graphite);
+    dock.position.set(DOCK.x, 0.05, DOCK.z); dock.castShadow = true; dock.receiveShadow = true; rig.add(dock);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.012, 0.01), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    strip.position.set(DOCK.x, 0.05, DOCK.z + 0.252); rig.add(strip);
+
+    const phone = new THREE.Group(); rig.add(phone);
+    const body = new THREE.Mesh(roundedSlab(PHONE.W, PHONE.H, PHONE.D, 0.11, 0.022), graphite);
+    body.castShadow = true; phone.add(body);
+    const front = new THREE.Mesh(roundedPlane(PHONE.W - .03, PHONE.H - .03, .095), glass);
+    front.position.z = PHONE.D / 2 + .0006; phone.add(front);
+    const phScreenMat = screenMaterial(PHONE.H / PHONE.W);   // la captura se ve en horizontal
+    const phScreen = new THREE.Mesh(roundedPlane(PHONE.W - .07, PHONE.H - .07, .075, true), phScreenMat);
+    phScreen.position.z = PHONE.D / 2 + .0012; phone.add(phScreen);
+    phScreenMat.uniforms.aspS.value = (PHONE.H - .07) / (PHONE.W - .07);
+    const island = new THREE.Mesh(roundedPlane(.17, .046, .023), glass);
+    island.position.set(0, PHONE.H / 2 - .085, PHONE.D / 2 + .0018); phone.add(island);
+    const bump = new THREE.Mesh(roundedSlab(.3, .3, .03, .075, .01), graphite);
+    bump.position.set(-PHONE.W / 2 + .2, PHONE.H / 2 - .2, -PHONE.D / 2 - .008); phone.add(bump);
+    [[-.06, .06], [.06, .06], [-.06, -.06]].forEach(([x, y]) => {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, .03, 20), lens);
+        l.rotation.x = Math.PI / 2; l.position.set(bump.position.x + x, bump.position.y + y, -PHONE.D / 2 - .03); phone.add(l);
+    });
+    [[PHONE.W / 2 + .004, .32, .2], [-PHONE.W / 2 - .004, .38, .1], [-PHONE.W / 2 - .004, .22, .1]].forEach(([x, y, h]) => {
+        const b = new THREE.Mesh(new RoundedBoxGeometry(.014, h, .03, 2, .006), graphite);
+        b.position.set(x, y, 0); phone.add(b);
+    });
+
+    /* ---- Suelo, sombras y halo ---- */
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: .32 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+    const glowTex = canvasTexture(256, 256, (x, w, h) => {
+        const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+        g.addColorStop(0, 'rgba(139,92,246,.55)'); g.addColorStop(.45, 'rgba(34,211,238,.18)'); g.addColorStop(1, 'rgba(34,211,238,0)');
+        x.fillStyle = g; x.fillRect(0, 0, w, h);
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 4.2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: .55 }));
+    glow.rotation.x = -Math.PI / 2; glow.position.set(0.45, 0.002, 0); rig.add(glow);
+
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.575, 160), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .35, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.scale.set(1.25, .62, 1); ring.position.set(0.45, 0.003, 0); rig.add(ring);
+
+    /* ---- Luces ---- */
+    scene.add(new THREE.HemisphereLight(0xe4ecff, 0x1b1630, .55));
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    key.position.set(-2.6, 6, 4.2); key.target.position.set(0.4, 0, 0);
+    key.castShadow = true;
+    key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+    scene.add(key, key.target);
+    const rimC = new THREE.PointLight(0x22d3ee, 6, 9, 1.6); rimC.position.set(-3.2, 2.4, -2.6); scene.add(rimC);
+    const rimV = new THREE.PointLight(0x8b5cf6, 7, 9, 1.6); rimV.position.set(3.4, 2.2, -1.8); scene.add(rimV);
+    const fill = new THREE.PointLight(0xfbbf24, 1.6, 7, 2); fill.position.set(2.6, 1.2, 3); scene.add(fill);
+
+    return { scene, rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring, strip };
+}
+
+/* ------------------------------------------------------------
+   6. MOTOR: un solo renderizador WebGL compartido
+   ------------------------------------------------------------ */
+let E = null;
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+
+function createEngine() {
+    const small = isSmall();
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+    r.setPixelRatio(dpr);
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.setClearColor(0x000000, 0);
+    maxAniso = Math.min(8, r.capabilities.getMaxAnisotropy());
+
+    const s = buildRig(small);
+    const pmrem = new THREE.PMREMGenerator(r);
+    s.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.scene.environmentIntensity = .7;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
+    try { r.compile(s.scene, camera); } catch (e) { }   // precompila shaders
+
+    const eng = { r, s, camera, dpr, w: 0, h: 0, lost: false };
+    r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); eng.lost = true; });
+    r.domElement.addEventListener('webglcontextrestored', () => { eng.lost = false; projects.forEach(p => p.dirty = true); kick(); });
+    return eng;
+}
+
+function ensureSize(w, h) {
+    if (w <= E.w && h <= E.h) return;
+    E.w = Math.max(w, E.w); E.h = Math.max(h, E.h);
+    E.r.setSize(E.w, E.h, false);
+}
+
+function setShot(u, k, d) {
+    const lk = k.toLowerCase();
+    if (!d) { u['has' + k].value = 0; return; }
+    u['t' + k].value = d.tex; u['asp' + k].value = d.aspect;
+    u[lk + 'Top'].value.copy(d.top); u[lk + 'Bot'].value.copy(d.bot);
+    u['has' + k].value = 1;
+}
+
+function renderProject(p, theme) {
+    if (!p.w || !p.h || E.lost) return;
+    ensureSize(p.w, p.h);
+    const { rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring } = E.s;
+    const L = lapScreenMat.uniforms, P = phScreenMat.uniforms;
+    // Orden estricto de capturas: 0 → PC inicial, 1 → PC durante el scroll, 2 → celular
+    setShot(L, 'A', p.tex[0]); setShot(L, 'B', p.tex[1]); setShot(P, 'A', p.tex[2]);
+
+    const t = p.p, e = p.enter;
+
+    // Entrada: el equipo aparece y la tapa se abre mientras la sección llega
+    const eo = ease(range(e, 0.05, 0.95));
+    rig.position.y = lerp(-0.22, 0, eo);
+    rig.rotation.y = lerp(-0.32, 0, eo);
+    lidPivot.rotation.x = lerp(LID_CLOSED, LID_OPEN, ease(range(e, 0.15, 0.92)));
+
+    // Pantalla del PC: captura 1 → (barrido) captura 2, que luego se desplaza;
+    // se atenúa un poco cuando el foco pasa al celular (profundidad)
+    L.uPower.value = smooth(range(e, 0.55, 0.97)) * (1 - 0.4 * smooth(range(t, 0.62, 0.82)));
+    L.uMix.value = smooth(range(t, 0.20, 0.36));
+    L.panA.value = smooth(range(t, 0.02, 0.20)) * 0.25;
+    L.panB.value = smooth(range(t, 0.34, 0.62));
+
+    // Celular: se levanta, gira a horizontal y se enciende con la captura 3
+    const pm = ease(range(t, 0.50, 0.80));
+    phone.position.lerpVectors(PHONE_REST.pos, PHONE_HERO.pos, pm);
+    phone.position.y += Math.sin(pm * Math.PI) * 0.18;
+    phone.rotation.set(
+        lerp(PHONE_REST.rot.x, PHONE_HERO.rot.x, pm) + Math.sin(pm * Math.PI) * .12,
+        lerp(PHONE_REST.rot.y, PHONE_HERO.rot.y, pm) - Math.sin(pm * Math.PI) * .25,
+        lerp(PHONE_REST.rot.z, PHONE_HERO.rot.z, ease(range(t, 0.56, 0.80)))
+    );
+    P.uMix.value = 0;
+    P.uPower.value = smooth(range(t, 0.62, 0.76));
+    P.panA.value = smooth(range(t, 0.78, 0.98));
+
+    // Cámara: fotogramas clave + encuadre que se adapta al tamaño del escenario
+    const cam = E.camera;
+    cam.aspect = p.w / p.h; cam.updateProjectionMatrix();
+    let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1].p) i++;
+    const a = KEYS[i], b = KEYS[i + 1], k = smooth(range(t, a.p, b.p));
+    const tgt = _v1.lerpVectors(a.t, b.t, k);
+    const dir = _v2.lerpVectors(a.d, b.d, k);
+    dir.x += p.mx * 0.07; dir.y += p.my * 0.045;
+    dir.normalize();
+    const fw = lerp(a.w, b.w, k), fh = lerp(a.h, b.h, k);
+    const tan = Math.tan(cam.fov * DEG / 2);
+    const dist = Math.max(fh / 2 / tan, fw / 2 / (tan * cam.aspect));
+    cam.position.copy(tgt).addScaledVector(dir, dist);
+    cam.lookAt(tgt);
+
+    ground.material.opacity = theme === 'light' ? .2 : .34;
+    glow.material.opacity = theme === 'light' ? .3 : .55;
+    ring.material.opacity = (theme === 'light' ? .25 : .35) * (1 - .6 * range(t, .3, .6));
+
+    // Dibuja en la esquina inferior izquierda del lienzo WebGL y copia al canvas del escenario
+    E.r.setViewport(0, 0, p.w, p.h);
+    E.r.setScissor(0, 0, p.w, p.h);
+    E.r.setScissorTest(true);
+    E.r.render(E.s.scene, cam);
+    const W = p.canvas.width, H = p.canvas.height, gl = E.r.domElement;
+    p.ctx.clearRect(0, 0, W, H);
+    p.ctx.drawImage(gl, 0, gl.height - H, W, H, 0, 0, W, H);
+
+    if (p.tex[0] && !p.ready) { p.ready = true; p.stage.classList.add('is-ready'); }
+}
+
+/* ------------------------------------------------------------
+   7. PROYECTOS, SCROLL Y BUCLE DE RENDER
+   ------------------------------------------------------------ */
+const articles = [...document.querySelectorAll('[data-p3d]')];
+const projects = articles.map(el => ({
+    el,
+    pin: el.querySelector('.p3d-pin'),
+    stage: el.querySelector('.p3d-stage'),
+    info: el.querySelector('.p3d-info'),
+    spacer: el.querySelector('.p3d-spacer'),
+    steps: [...el.querySelectorAll('.p3d-step')],
+    shots: (el.dataset.shots || '').split('|').map(s => s.trim()).filter(Boolean),
+    tex: [null, null, null], requested: false,
+    p: 0, tp: 0, enter: 0, te: 0, mx: 0, my: 0, tmx: 0, tmy: 0,
+    flow: false, visible: false, dirty: true, ready: false, step: -1, lastBar: -1,
+    canvas: null, ctx: null, w: 0, h: 0
+}));
+
+function useFallback() {
+    projects.forEach(p => {
+        p.el.classList.add('p3d--static');
+        const img = p.stage.querySelector('.p3d-fallback');
+        if (img && img.dataset.src) img.src = img.dataset.src;
+    });
+}
+
+function hasWebGL() {
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }
+    catch (e) { return false; }
+}
+
+let running = false, idle = 0, navH = 72, lastW = 0;
+const navbar = document.querySelector('.navbar');
+
+function layout(force) {
+    if (!force && innerWidth === lastW) return;   // ignora cambios de alto por la barra del navegador móvil
+    lastW = innerWidth;
+    navH = navbar ? Math.round(navbar.getBoundingClientRect().height) || 72 : 72;
+    document.documentElement.style.setProperty('--p3d-nav', navH + 'px');
+    projects.forEach(p => {
+        p.el.classList.remove('p3d--flow'); p.flow = false;
+        if (isSmall()) {
+            const room = p.pin.clientHeight;
+            if (p.info.offsetHeight > room * 0.52) { p.el.classList.add('p3d--flow'); p.flow = true; }
+        }
+        p.dirty = true;
+    });
+}
+
+function sizeCanvas(p) {
+    const w = p.stage.clientWidth, h = p.stage.clientHeight;
+    if (w === p.w && h === p.h) return;
+    p.w = w; p.h = h;
+    p.canvas.width = Math.max(1, Math.round(w * E.dpr));
+    p.canvas.height = Math.max(1, Math.round(h * E.dpr));
+    p.dirty = true;
+}
+
+function requestShots(p) {
+    if (p.requested) return;
+    p.requested = true;
+    const gen = p.gen = (p.gen || 0) + 1;
+    p.shots.forEach((url, i) => loadShot(url).then(d => {
+        if (gen !== p.gen || !p.requested) return;   // se liberó mientras cargaba
+        p.tex[i] = d;
+        try { E.r.initTexture(d.tex); } catch (e) { }   // sube la textura a la GPU antes de verla
+        p.dirty = true; kick();
+    }).catch(() => { }));
+}
+
+// Libera texturas y lienzo de los proyectos lejanos (ahorra memoria en celulares)
+function releaseShots(p) {
+    if (!p.requested) return;
+    p.requested = false; p.gen = (p.gen || 0) + 1;
+    p.tex = [null, null, null];
+    p.shots.forEach(url => {
+        const pr = texCache.get(url);
+        texCache.delete(url);
+        if (pr) pr.then(d => { d.tex.dispose(); d.tex.image = null; }).catch(() => { });
+    });
+    if (p.canvas) { p.canvas.width = p.canvas.height = 1; p.w = p.h = 0; }
+    p.dirty = true;
+}
+
+function measure() {
+    const vh = innerHeight;
+    projects.forEach(p => {
+        const sticky = p.flow ? p.stage : p.pin;
+        const top = p.flow ? navH : 0;
+        const sr = sticky.getBoundingClientRect();
+        const sp = p.spacer.getBoundingClientRect();
+        p.tp = clamp((top + sr.height - sp.top) / Math.max(1, sp.height));
+        p.te = clamp(1 - (sr.top - top) / (vh * 0.85));
+        const ar = p.el.getBoundingClientRect();
+        const dist = ar.bottom < 0 ? -ar.bottom : ar.top > vh ? ar.top - vh : 0;
+        if (dist < vh * 2.5) requestShots(p);
+        else if (dist > vh * 4) releaseShots(p);
+        const st = p.stage.getBoundingClientRect();
+        const vis = st.bottom > -40 && st.top < vh + 40 && st.width > 0;
+        if (vis && !p.visible) p.dirty = true;
+        p.visible = vis;
+    });
+}
+
+function frame() {
+    measure();
+    const theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
+    const k = reduced ? 1 : 0.2;
+    let active = false;
+    projects.forEach(p => {
+        const dp = p.tp - p.p, de = p.te - p.enter, dx = p.tmx - p.mx, dy = p.tmy - p.my;
+        const moving = Math.abs(dp) > 1e-4 || Math.abs(de) > 1e-4 || Math.abs(dx) > 1e-3 || Math.abs(dy) > 1e-3;
+        if (moving) {
+            p.p = Math.abs(dp) > 1e-4 ? p.p + dp * k : p.tp;
+            p.enter = Math.abs(de) > 1e-4 ? p.enter + de * k : p.te;
+            p.mx += dx * .08; p.my += dy * .08;
+            active = true;
+        }
+        if (p.visible) {
+            sizeCanvas(p);
+            if (moving || p.dirty || p.theme !== theme) {
+                p.dirty = false; p.theme = theme;
+                renderProject(p, theme);
+            }
+        }
+        // UI: indicador de pasos + barra
+        const step = p.p < 0.3 ? 0 : p.p < 0.62 ? 1 : 2;
+        if (step !== p.step) { p.step = step; p.steps.forEach((s, i) => s.classList.toggle('is-active', i === step)); }
+        const bar = Math.round(p.p * 1000) / 1000;
+        if (bar !== p.lastBar) { p.lastBar = bar; p.el.style.setProperty('--p3d-p', bar); p.el.classList.toggle('is-moving', bar > 0.02); }
+    });
+    idle = active ? 0 : idle + 1;
+    if (idle > 20) { running = false; return; }
+    requestAnimationFrame(frame);
+}
+
+function kick() { idle = 0; if (!running) { running = true; requestAnimationFrame(frame); } }
+
+function init() {
+    if (!projects.length) return;
+    if (!hasWebGL()) { useFallback(); return; }
+    try { E = createEngine(); }
+    catch (e) { console.warn('[proyectos3d] WebGL no disponible:', e); useFallback(); return; }
+
+    projects.forEach(p => {
+        p.canvas = document.createElement('canvas');
+        p.canvas.className = 'p3d-canvas';
+        p.canvas.setAttribute('aria-hidden', 'true');
+        p.stage.insertBefore(p.canvas, p.stage.firstChild);
+        p.ctx = p.canvas.getContext('2d');
+    });
+    const ro = new ResizeObserver(() => { projects.forEach(p => { p.dirty = true; }); kick(); });
+    projects.forEach(p => ro.observe(p.stage));
+
+    layout(true);
+    addEventListener('scroll', kick, { passive: true });
+    addEventListener('resize', () => { layout(false); kick(); }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(true); kick(); });
+    addEventListener('load', () => { layout(true); kick(); });
+
+    // Leve paralaje con el mouse (solo escritorio); no altera el progreso del scroll
+    if (finePointer && !reduced) {
+        projects.forEach(p => {
+            p.el.addEventListener('pointermove', e => {
+                const r = p.stage.getBoundingClientRect();
+                p.tmx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1);
+                p.tmy = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1) * -1;
+                kick();
+            });
+            p.el.addEventListener('pointerleave', () => { p.tmx = p.tmy = 0; kick(); });
+        });
+    }
+    // Cambio de tema claro/oscuro
+    new MutationObserver(kick).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    kick();
+}
+
+init();

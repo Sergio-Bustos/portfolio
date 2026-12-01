@@ -135,5 +135,12 @@ window.PB_DICT = {
   "Puedes cambiarlo cuando quieras con el botón de sonido de la barra.": "You can change it any time with the sound button in the navbar.",
   "Activar o silenciar música": "Turn music on or off",
   "Activar o silenciar sonido del mouse": "Turn mouse sound on or off",
-  "Elegir sonido": "Choose sound"
+  "Elegir sonido": "Choose sound",
+  "NoteFlow — vista 3D en computador y celular": "NoteFlow — 3D view on computer and phone",
+  "CV Web — vista 3D en computador y celular": "CV Web — 3D view on computer and phone",
+  "Cambio Climático — vista 3D en computador y celular": "Cambio Climático — 3D view on computer and phone",
+  "Parking Center S.A.S — vista 3D en computador y celular": "Parking Center S.A.S — 3D view on computer and phone",
+  "Carnetización Digital Institucional — vista 3D en computador y celular": "Carnetización Digital Institucional — 3D view on computer and phone",
+  "developer-os — vista 3D en computador y celular": "developer-os — 3D view on computer and phone",
+  "Herencia Culinaria — vista 3D en computador y celular": "Herencia Culinaria — 3D view on computer and phone"
 };

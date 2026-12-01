@@ -38,6 +38,16 @@
     <link href="styles.css" rel="stylesheet">
     <link href="contacto.css" rel="stylesheet">
     <link href="musica.css" rel="stylesheet">
+    <link href="proyectos3d.css" rel="stylesheet">
+    <!-- Estilos de la experiencia 3D de proyectos (layout fijado por scroll, escena, indicadores) -->
+
+    <script type="importmap">
+        {"imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }}
+    </script>
+    <!-- Import map: Three.js (motor 3D) desde CDN para los modelos de laptop y celular -->
     <!-- Importa la hoja de estilos principal del portafolio (variables, temas, componentes personalizados) -->
 
     
@@ -646,7 +656,9 @@
 
 <!-- ══════════════════════════════════════════════════════════════
      SECCIÓN: PROYECTOS
-     Cada proyecto tiene su propio carrusel Bootstrap independiente.
+     Cada proyecto es una presentación 3D controlada por el scroll:
+     información a la izquierda y escena 3D (laptop + celular) a la derecha.
+     Sistema reutilizable: .p3d + data-shots (3 capturas) → proyectos3d.js
 ══════════════════════════════════════════════════════════════ -->
 <section class="section-bg py-5" id="proyectos">
 
@@ -658,182 +670,354 @@
             <div class="section-divider mx-auto mt-4"></div>
         </div>
 
-        <div class="row g-4">
+    </div>
 
-            <!-- PROYECTO 1: NoteFlow -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">NoteFlow</h5>
-                        <p class="project-type">FullStack</p>
-                        <p class="text-muted small mb-2">Python · Flask · PostgreSQL · HTML · CSS · Bootstrap · FetchAPI · SCRUM</p>
-                        <p style="font-size:0.92rem; flex:1;">Gestor de notas completo con sistema CRUD, autenticación, semi-APIs RESTful y manejo robusto de errores.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">CRUD</span>
-                            <span class="skill-tag">Python</span>
-                            <span class="skill-tag">Flask</span>
-                            <span class="skill-tag">JavaScript</span>
-                            <span class="skill-tag">FetchAPI</span>
-                            <span class="skill-tag">Auth</span>
-                            <span class="skill-tag">API REST</span>
-                            <span class="skill-tag">PostgreSQL</span>
-                            <span class="skill-tag">SCRUM</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/NoteFlow" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm" href="https://noteflow-production-a5ed.up.railway.app/" target="_blank">Ver web</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="p3d-list">
 
-            <!-- PROYECTO 2: CV Web -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">CV Web</h5>
-                        <p class="project-type">Frontend</p>
-                        <p class="text-muted small mb-2">HTML · CSS · Bootstrap · JavaScript</p>
-                        <p style="font-size:0.92rem; flex:1;">Portafolio personal responsivo, moderno y optimizado para todo tipo de dispositivos.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">Responsive</span>
-                            <span class="skill-tag">Modern UI</span>
-                            <span class="skill-tag">HTML</span>
-                            <span class="skill-tag">CSS</span>
-                            <span class="skill-tag">JavaScript</span>
-                            <span class="skill-tag">Bootstrap</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/portfolio" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm disabled">Estás en este proyecto</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <!-- PROYECTO 1: NoteFlow -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="NoteFlow" data-shots="images/proyectos/01-noteflow/1-pc-inicial.webp|images/proyectos/01-noteflow/2-pc-scroll.webp|images/proyectos/01-noteflow/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
 
-            <!-- PROYECTO 3: Cambio Climático -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">Cambio Climático</h5>
-                        <p class="project-type">Frontend</p>
-                        <p class="text-muted small mb-2">HTML · JavaScript · CSS</p>
-                        <p style="font-size:0.92rem; flex:1;">Página web responsive sobre investigación científica y educativa del Cambio Climático global.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">Responsive</span>
-                            <span class="skill-tag">Modern UI</span>
-                            <span class="skill-tag">HTML</span>
-                            <span class="skill-tag">CSS</span>
-                            <span class="skill-tag">JavaScript</span>
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">NoteFlow</h5>
+                                <p class="project-type">FullStack</p>
+                                <p class="text-muted small mb-2">Python · Flask · PostgreSQL · HTML · CSS · Bootstrap · FetchAPI · SCRUM</p>
+                                <p style="font-size:0.92rem; flex:1;">Gestor de notas completo con sistema CRUD, autenticación, semi-APIs RESTful y manejo robusto de errores.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">CRUD</span>
+                                    <span class="skill-tag">Python</span>
+                                    <span class="skill-tag">Flask</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                    <span class="skill-tag">FetchAPI</span>
+                                    <span class="skill-tag">Auth</span>
+                                    <span class="skill-tag">API REST</span>
+                                    <span class="skill-tag">PostgreSQL</span>
+                                    <span class="skill-tag">SCRUM</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/NoteFlow" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="https://noteflow-production-a5ed.up.railway.app/" target="_blank">Ver web</a>
+                                </div>
+                            </div>
                         </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Cambio-Climatico" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm" href="https://cambio-climatico-5q2.pages.dev/" target="_blank">Ver web</a>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- PROYECTO 4: Parking Center S.A.S -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">Parking Center S.A.S</h5>
-                        <p class="project-type">App de escritorio</p>
-                        <p class="text-muted small mb-2">Python · Tkinter</p>
-                        <p style="font-size:0.92rem; flex:1;">Sistema automático de parqueadero que registra entradas/salidas, calcula tiempo y cobra según tipo de vehículo.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">Automático</span>
-                            <span class="skill-tag">Interactivo</span>
-                            <span class="skill-tag">Flexible</span>
-                            <span class="skill-tag">HTML</span>
-                            <span class="skill-tag">CSS</span>
-                            <span class="skill-tag">JavaScript</span>
-                            <span class="skill-tag">Python</span>
-                            <span class="skill-tag">Tkinter</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Parking-Center-S.A.S" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm" href="https://parking-center-s-a-s.pages.dev/" target="_blank">Instalar app</a>
-                        </div>
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="NoteFlow — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="NoteFlow" decoding="async" data-src="images/proyectos/01-noteflow/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
                     </div>
-                </div>
-            </div>
 
-            <!-- PROYECTO 5: Carnetización Digital (SENNOVA) -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">Carnetización Digital Institucional</h5>
-                        <p class="project-type">FullStack · SENNOVA</p>
-                        <p class="text-muted small mb-2">Python · Flask · Jinja2 · HTML · CSS · openpyxl · SCRUM</p>
-                        <p style="font-size:0.92rem; flex:1;">Desarrollo del sistema de carnetización digital institucional bajo marco de investigación SENNOVA.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">Flask</span>
-                            <span class="skill-tag">SCRUM</span>
-                            <span class="skill-tag">openpyxl</span>
-                            <span class="skill-tag">ETL</span>
-                            <span class="skill-tag">Investigación y Desarrollo</span>
-                            <span class="skill-tag">JavaScript</span>
-                            <span class="skill-tag">Pandas</span>
-                            <span class="skill-tag">OpenCV</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/carnet_flask" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm disabled">Uso institucional y no público</a>
-                        </div>
-                    </div>
                 </div>
             </div>
-            <!-- PROYECTO 6: developer-os -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">developer-os</h5>
-                        <p class="project-type">FULLSTACK</p>
-                        <p class="text-muted small mb-2">Python · Flask · React · TypeScript · Vite · Supabase · PostgreSQL · Tailwind CSS</p>
-                        <p style="font-size:0.92rem; flex:1;">Plataforma personal de productividad y gestión inteligente para desarrolladores y estudiantes. Centraliza proyectos, tareas, estudio, documentación, objetivos y métricas en un único espacio, con automatización e integración con servicios externos.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">FullStack</span>
-                            <span class="skill-tag">Dashboard</span>
-                            <span class="skill-tag">Auth</span>
-                            <span class="skill-tag">Row Level Security</span>
-                            <span class="skill-tag">Integración GitHub</span>
-                            <span class="skill-tag">Automatizaciones</span>
-                            <span class="skill-tag">IA</span>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 2: CV Web -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="CV Web" data-shots="images/proyectos/02-cv-web/1-pc-inicial.webp|images/proyectos/02-cv-web/2-pc-scroll.webp|images/proyectos/02-cv-web/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">CV Web</h5>
+                                <p class="project-type">Frontend</p>
+                                <p class="text-muted small mb-2">HTML · CSS · Bootstrap · JavaScript</p>
+                                <p style="font-size:0.92rem; flex:1;">Portafolio personal responsivo, moderno y optimizado para todo tipo de dispositivos.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">Responsive</span>
+                                    <span class="skill-tag">Modern UI</span>
+                                    <span class="skill-tag">HTML</span>
+                                    <span class="skill-tag">CSS</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                    <span class="skill-tag">Bootstrap</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/portfolio" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm disabled">Estás en este proyecto</a>
+                                </div>
+                            </div>
                         </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/developer-os" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm" href="https://developer-os-steel.vercel.app/" target="_blank" >Ver web</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- PROYECTO 7: Herencia Culinaria -->
-            <div class="col-md-4 reveal">
-                <div class="card h-100 card-hover project-card">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <h5 class="fw-bold mb-1">Herencia Culinaria</h5>
-                        <p class="project-type">FRONTEND</p>
-                        <p class="text-muted small mb-2">HTML, CSS, JavaScript y Bootstrap</p>
-                        <p style="font-size:0.92rem; flex:1;">Plataforma personal de productividad y gestión inteligente para desarrolladores y estudiantes. Centraliza proyectos, tareas, estudio, documentación, objetivos y métricas en un único espacio, con automatización e integración con servicios externos.</p>
-                        <div class="d-flex flex-wrap gap-1 my-3">
-                            <span class="skill-tag">HTML</span>
-                            <span class="skill-tag">CSS</span>
-                            <span class="skill-tag">JavaScript</span>
-                            <span class="skill-tag">Bootstrap</span>
-                            <span class="skill-tag">Emprendimiento</span>
-                            <span class="skill-tag">Landing page</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Herencia-Culinaria" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
-                            <a class="btn btn-outline-primary btn-sm" href="https://herencia-culinaria.pages.dev/" target="_blank">Ver web</a>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
                         </div>
                     </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="CV Web — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="CV Web" decoding="async" data-src="images/proyectos/02-cv-web/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
                 </div>
             </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 3: Cambio Climático -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="Cambio Climático" data-shots="images/proyectos/03-cambio-climatico/1-pc-inicial.webp|images/proyectos/03-cambio-climatico/2-pc-scroll.webp|images/proyectos/03-cambio-climatico/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">Cambio Climático</h5>
+                                <p class="project-type">Frontend</p>
+                                <p class="text-muted small mb-2">HTML · JavaScript · CSS</p>
+                                <p style="font-size:0.92rem; flex:1;">Página web responsive sobre investigación científica y educativa del Cambio Climático global.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">Responsive</span>
+                                    <span class="skill-tag">Modern UI</span>
+                                    <span class="skill-tag">HTML</span>
+                                    <span class="skill-tag">CSS</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Cambio-Climatico" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="https://cambio-climatico-5q2.pages.dev/" target="_blank">Ver web</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="Cambio Climático — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="Cambio Climático" decoding="async" data-src="images/proyectos/03-cambio-climatico/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 4: Parking Center S.A.S -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="Parking Center S.A.S" data-shots="images/proyectos/04-parking-center/1-pc-inicial.webp|images/proyectos/04-parking-center/2-pc-scroll.webp|images/proyectos/04-parking-center/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">Parking Center S.A.S</h5>
+                                <p class="project-type">App de escritorio</p>
+                                <p class="text-muted small mb-2">Python · Tkinter</p>
+                                <p style="font-size:0.92rem; flex:1;">Sistema automático de parqueadero que registra entradas/salidas, calcula tiempo y cobra según tipo de vehículo.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">Automático</span>
+                                    <span class="skill-tag">Interactivo</span>
+                                    <span class="skill-tag">Flexible</span>
+                                    <span class="skill-tag">HTML</span>
+                                    <span class="skill-tag">CSS</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                    <span class="skill-tag">Python</span>
+                                    <span class="skill-tag">Tkinter</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Parking-Center-S.A.S" target="_blank"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="https://parking-center-s-a-s.pages.dev/" target="_blank">Instalar app</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="Parking Center S.A.S — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="Parking Center S.A.S" decoding="async" data-src="images/proyectos/04-parking-center/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 5: Carnetización Digital (SENNOVA) -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="Carnetización Digital Institucional" data-shots="images/proyectos/05-carnetizacion-digital/1-pc-inicial.webp|images/proyectos/05-carnetizacion-digital/2-pc-scroll.webp|images/proyectos/05-carnetizacion-digital/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">Carnetización Digital Institucional</h5>
+                                <p class="project-type">FullStack · SENNOVA</p>
+                                <p class="text-muted small mb-2">Python · Flask · Jinja2 · HTML · CSS · openpyxl · SCRUM</p>
+                                <p style="font-size:0.92rem; flex:1;">Desarrollo del sistema de carnetización digital institucional bajo marco de investigación SENNOVA.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">Flask</span>
+                                    <span class="skill-tag">SCRUM</span>
+                                    <span class="skill-tag">openpyxl</span>
+                                    <span class="skill-tag">ETL</span>
+                                    <span class="skill-tag">Investigación y Desarrollo</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                    <span class="skill-tag">Pandas</span>
+                                    <span class="skill-tag">OpenCV</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/carnet_flask" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm disabled">Uso institucional y no público</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="Carnetización Digital Institucional — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="Carnetización Digital Institucional" decoding="async" data-src="images/proyectos/05-carnetizacion-digital/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 6: developer-os -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="developer-os" data-shots="images/proyectos/06-developer-os/1-pc-inicial.webp|images/proyectos/06-developer-os/2-pc-scroll.webp|images/proyectos/06-developer-os/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">developer-os</h5>
+                                <p class="project-type">FULLSTACK</p>
+                                <p class="text-muted small mb-2">Python · Flask · React · TypeScript · Vite · Supabase · PostgreSQL · Tailwind CSS</p>
+                                <p style="font-size:0.92rem; flex:1;">Plataforma personal de productividad y gestión inteligente para desarrolladores y estudiantes. Centraliza proyectos, tareas, estudio, documentación, objetivos y métricas en un único espacio, con automatización e integración con servicios externos.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">FullStack</span>
+                                    <span class="skill-tag">Dashboard</span>
+                                    <span class="skill-tag">Auth</span>
+                                    <span class="skill-tag">Row Level Security</span>
+                                    <span class="skill-tag">Integración GitHub</span>
+                                    <span class="skill-tag">Automatizaciones</span>
+                                    <span class="skill-tag">IA</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/developer-os" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="https://developer-os-steel.vercel.app/" target="_blank" >Ver web</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="developer-os — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="developer-os" decoding="async" data-src="images/proyectos/06-developer-os/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+        <!-- PROYECTO 7: Herencia Culinaria -->
+        <!-- Capturas: 1 = PC inicial · 2 = PC durante el scroll · 3 = celular -->
+        <article class="p3d" data-p3d data-title="Herencia Culinaria" data-shots="images/proyectos/07-herencia-culinaria/1-pc-inicial.webp|images/proyectos/07-herencia-culinaria/2-pc-scroll.webp|images/proyectos/07-herencia-culinaria/3-celular.webp">
+            <div class="p3d-pin">
+                <div class="p3d-grid">
+
+                    <!-- IZQUIERDA: información real del proyecto (tarjeta original) -->
+                    <div class="p3d-info reveal">
+                        <div class="card h-100 card-hover project-card">
+                            <div class="card-body p-4 d-flex flex-column">
+                                <h5 class="fw-bold mb-1">Herencia Culinaria</h5>
+                                <p class="project-type">FRONTEND</p>
+                                <p class="text-muted small mb-2">HTML, CSS, JavaScript y Bootstrap</p>
+                                <p style="font-size:0.92rem; flex:1;">Plataforma personal de productividad y gestión inteligente para desarrolladores y estudiantes. Centraliza proyectos, tareas, estudio, documentación, objetivos y métricas en un único espacio, con automatización e integración con servicios externos.</p>
+                                <div class="d-flex flex-wrap gap-1 my-3">
+                                    <span class="skill-tag">HTML</span>
+                                    <span class="skill-tag">CSS</span>
+                                    <span class="skill-tag">JavaScript</span>
+                                    <span class="skill-tag">Bootstrap</span>
+                                    <span class="skill-tag">Emprendimiento</span>
+                                    <span class="skill-tag">Landing page</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary btn-sm" href="https://github.com/Sergio-Bustos/Herencia-Culinaria" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1"></i> GitHub</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="https://herencia-culinaria.pages.dev/" target="_blank">Ver web</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p3d-steps" aria-hidden="true">
+                            <span class="p3d-step is-active"><i class="bi bi-laptop"></i></span>
+                            <span class="p3d-step"><i class="bi bi-zoom-in"></i></span>
+                            <span class="p3d-step"><i class="bi bi-phone-landscape"></i></span>
+                            <span class="p3d-bar"><i></i></span>
+                        </div>
+                    </div>
+
+                    <!-- DERECHA: escena 3D (laptop + celular), la dibuja proyectos3d.js -->
+                    <div class="p3d-stage" role="img" aria-label="Herencia Culinaria — vista 3D en computador y celular">
+                        <div class="p3d-loader" aria-hidden="true"><span></span></div>
+                        <img class="p3d-fallback" alt="Herencia Culinaria" decoding="async" data-src="images/proyectos/07-herencia-culinaria/1-pc-inicial.webp">
+                        <div class="p3d-hint" aria-hidden="true"><i class="bi bi-mouse"></i></div>
+                    </div>
+
+                </div>
+            </div>
+            <div class="p3d-spacer" aria-hidden="true"></div>
+        </article>
+
+    </div>
+
+    <div class="container pb-4">
+        <div class="p3d-extra">
+
             <!-- PROYECTO 8: Ñam (en desarrollo) -->
-            <div class="col-md-4 reveal">
+            <div class="p3d-extra-item reveal">
                 <div class="card h-100 card-hover project-card">
                     <div class="card-body p-4 d-flex flex-column">
                         <h5 class="fw-bold mb-1">Ñam</h5>
@@ -1110,6 +1294,7 @@
 <script src="musica.js"></script>
 <script src="script.js"></script>
 <script src="contacto.js"></script>
+<script type="module" src="proyectos3d.js"></script>
 <!-- src="script.js": archivo JS local en la misma carpeta que index.html -->
 
 </body>
