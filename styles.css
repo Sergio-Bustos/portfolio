@@ -1571,3 +1571,43 @@ footer p {
     @keyframes slideR { from { opacity: 0; transform: translateX(70px) rotate(2deg); } }
     @keyframes charIn { from { opacity: 0; transform: translateY(80%) rotate(14deg) scale(.4); } }
 }
+
+
+/* ============================================================
+   RENDIMIENTO 2 — mismas animaciones, mucha menos carga
+   ============================================================ */
+
+/* Luces de fondo: degradado suave en lugar de desenfoque gigante (también en escritorio) */
+.aurora i { filter: none; }
+.aurora i:nth-child(1) { background: radial-gradient(circle, var(--accent), transparent 68%); }
+.aurora i:nth-child(2) { background: radial-gradient(circle, var(--accent2), transparent 68%); }
+.aurora i:nth-child(3) { background: radial-gradient(circle, var(--pink), transparent 68%); }
+
+/* Mientras se hace scroll, el fondo animado se congela y se reanuda al parar */
+body.is-scrolling .aurora i,
+body.is-scrolling .bg-grid::before { animation-play-state: paused; }
+
+/* La textura de ruido casi invisible (2 % de opacidad) obligaba a componer una capa a pantalla completa */
+body::after { display: none; }
+
+/* Tarjetas: sin desenfoque de fondo en cada una (lo más pesado al hacer scroll) */
+.card, .stat-card, .cert-image-wrapper {
+    -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+}
+.navbar {
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Cursor: sin modo de mezcla (obligaba a recomponer toda la página bajo el anillo) */
+.cursor-ring { mix-blend-mode: normal; }
+
+/* Aparición (solo escritorio con animaciones activas): misma entrada, desenfoque más suave */
+@media (hover: hover) and (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .js .reveal { filter: blur(6px); }
+    .js .reveal.visible { filter: blur(0); }
+}
+
+/* Sin capas permanentes por cada tarjeta */
+.card-hover { will-change: auto; }

@@ -65,11 +65,11 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
         }
 
         function resize() {
-            dpr = Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5);
+            dpr = Math.min(window.devicePixelRatio || 1, finePointer ? 1.5 : 1);
             w = window.innerWidth; h = window.innerHeight;
             canvas.width = w * dpr; canvas.height = h * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const n = Math.min(w < 700 ? 38 : 96, Math.floor((w * h) / 17000));
+            const n = Math.min(w < 700 ? 38 : 72, Math.floor((w * h) / 17000));
             pts = Array.from({ length: n }, () => ({
                 x: Math.random() * w, y: Math.random() * h,
                 vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
@@ -78,15 +78,15 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
             pulses = [];
         }
 
-        const minDt = finePointer ? 0 : 32; // en celulares ~30 fps (se ve igual y gasta la mitad)
+        const minDt = finePointer ? 22 : 33; // ~45 fps en escritorio y ~30 en celular (se ve igual, gasta menos)
         function frame(t) {
             if (!running) return;
-            // Con la sección de proyectos 3D en pantalla se pausa el dibujo (la GPU queda para el 3D)
-            if (body.classList.contains('p3d-active')) { last = t; requestAnimationFrame(frame); return; }
+            // Con la sección de proyectos 3D en pantalla, o mientras se hace scroll, se pausa el dibujo
+            if (body.classList.contains('p3d-active') || body.classList.contains('is-scrolling')) { last = t; requestAnimationFrame(frame); return; }
             if (t - last < minDt) { requestAnimationFrame(frame); return; }
             const dt = Math.min(48, t - last) / 16.7; last = t;
             ctx.clearRect(0, 0, w, h);
-            const LINK = w < 700 ? 110 : 150;
+            const LINK = w < 700 ? 110 : 130;
 
             for (const p of pts) {
                 p.x += p.vx * dt; p.y += p.vy * dt;
@@ -376,17 +376,27 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
     const heroContent = $('.hero-content');
     let ticking = false;
 
-    let lastY = -1, lastW = 0;
+    let lastY = -1, lastW = 0, geo = null;
+    function cacheGeo() {
+        const y = window.scrollY;
+        geo = {
+            max: root.scrollHeight - innerHeight,
+            tops: sections.map(s => s.getBoundingClientRect().top + y),
+            tl: timeline ? (r => ({ top: r.top + y, h: r.height }))(timeline.getBoundingClientRect()) : null
+        };
+    }
     function update() {
         ticking = false;
         const y = window.scrollY;
         if (y === lastY && innerWidth === lastW) return;
+        if (innerWidth !== lastW) geo = null;
         lastY = y; lastW = innerWidth;
-        // 1) lecturas
-        const max = root.scrollHeight - innerHeight;
-        const tr = timeline ? timeline.getBoundingClientRect() : null;
+        // 1) lecturas (la geometría se mide solo cuando cambia el layout, no en cada scroll)
+        if (!geo) cacheGeo();
+        const max = geo.max;
+        const tr = geo.tl ? { top: geo.tl.top - y, height: geo.tl.h } : null;
         let currentId = null;
-        for (const s of sections) { if (s.getBoundingClientRect().top <= innerHeight * 0.4) currentId = s.id; }
+        sections.forEach((s, i) => { if (geo.tops[i] - y <= innerHeight * 0.4) currentId = s.id; });
         // 2) escrituras
         progressBar.style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : 0);
         if (navbar) navbar.classList.toggle('scrolled', y > 30);
@@ -396,9 +406,18 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
         if (tr) timeline.style.setProperty('--tp', clamp((innerHeight * .62 - tr.top) / tr.height, 0, 1).toFixed(4));
         navLinks.forEach(l => l.classList.toggle('active', !!currentId && l.getAttribute('href') === '#' + currentId));
     }
-    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    let scrollT;
+    const onScroll = () => {
+        // Mientras se hace scroll se congelan los fondos animados (vuelven al detenerse)
+        body.classList.add('is-scrolling');
+        clearTimeout(scrollT); scrollT = setTimeout(() => body.classList.remove('is-scrolling'), 160);
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    const refreshGeo = () => { geo = null; lastY = -1; onScroll(); };
+    if ('ResizeObserver' in window) new ResizeObserver(refreshGeo).observe(document.body);
+    window.addEventListener('load', refreshGeo);
     update();
 
     // Cierra el menú móvil al elegir una sección

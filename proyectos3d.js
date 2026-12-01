@@ -31,7 +31,7 @@ const isSmall = () => innerWidth < 992;
 /* Calidad / rendimiento (ajustable en un solo lugar) */
 const QUALITY = {
     dprMax: 2, dprMaxSmall: 1.5,        // resolución máxima del 3D en reposo (nitidez)
-    moveScale: 0.7,                     // resolución relativa mientras se hace scroll (fluidez)
+    moveScale: 0.7, moveScaleSmall: 0.6, // resolución relativa mientras se hace scroll (fluidez)
     texMax: 2048, texMaxSmall: 1280     // lado máximo de las capturas subidas a la GPU
 };
 
@@ -305,8 +305,20 @@ function buildRig(small) {
     });
 
     /* ---- Suelo, sombras y halo ---- */
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: .32 }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    let ground;
+    if (small) {
+        const blob = canvasTexture(128, 128, (x, w, h) => {
+            const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+            g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(.6, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = g; x.fillRect(0, 0, w, h);
+        });
+        ground = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.6), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: .34 }));
+        ground.position.set(0.35, 0.001, 0.05);
+    } else {
+        ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: .32 }));
+        ground.receiveShadow = true;
+    }
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
     const glowTex = canvasTexture(256, 256, (x, w, h) => {
         const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
@@ -323,14 +335,14 @@ function buildRig(small) {
     scene.add(new THREE.HemisphereLight(0xe4ecff, 0x1b1630, .55));
     const key = new THREE.DirectionalLight(0xffffff, 2.1);
     key.position.set(-2.6, 6, 4.2); key.target.position.set(0.4, 0, 0);
-    key.castShadow = true;
+    key.castShadow = !small;
     key.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
     key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
     scene.add(key, key.target);
     const rimC = new THREE.PointLight(0x22d3ee, 6, 9, 1.6); rimC.position.set(-3.2, 2.4, -2.6); scene.add(rimC);
     const rimV = new THREE.PointLight(0x8b5cf6, 7, 9, 1.6); rimV.position.set(3.4, 2.2, -1.8); scene.add(rimV);
-    const fill = new THREE.PointLight(0xfbbf24, 1.6, 7, 2); fill.position.set(2.6, 1.2, 3); scene.add(fill);
+    if (!small) { const fill = new THREE.PointLight(0xfbbf24, 1.6, 7, 2); fill.position.set(2.6, 1.2, 3); scene.add(fill); }
 
     return { scene, rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring, strip };
 }
@@ -349,7 +361,7 @@ function createEngine() {
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = !small;   // en celular la sombra es un degradado (mucho más liviano)
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.setClearColor(0x000000, 0);
     maxAniso = Math.min(8, r.capabilities.getMaxAnisotropy());
@@ -441,6 +453,10 @@ function renderProject(p, theme, sc = 1) {
     // Dibuja en la esquina inferior izquierda del lienzo WebGL (a menor resolución mientras
     // hay movimiento) y copia al canvas del escenario; en reposo se redibuja a resolución completa
     const vw = p.w * sc, vh = p.h * sc;
+    // Se limpia TODO el lienzo: así no quedan filas de fotogramas anteriores fuera de la región
+    // dibujada (eran las que se colaban como una línea gris al escalar la imagen)
+    E.r.setScissorTest(false);
+    E.r.clear();
     E.r.setViewport(0, 0, vw, vh);
     E.r.setScissor(0, 0, vw, vh);
     E.r.setScissorTest(true);
@@ -449,7 +465,10 @@ function renderProject(p, theme, sc = 1) {
     const sw = Math.min(gl.width, Math.round(vw * E.dpr)), sh = Math.min(gl.height, Math.round(vh * E.dpr));
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(gl, 0, gl.height - sh, sw, sh, 0, 0, W, H);
+    // Al escalar (sc < 1) se descarta 1 px del borde superior/derecho para que el filtrado
+    // nunca mezcle píxeles que están fuera de la región dibujada
+    const ins = sc < 1 ? 1 : 0;
+    ctx.drawImage(gl, 0, gl.height - sh + ins, sw - ins, sh - ins, 0, 0, W, H);
     // Bordes suavizados (antes era una máscara CSS, mucho más costosa en cada frame)
     ctx.globalCompositeOperation = 'destination-in';
     if (p.fadeX) { ctx.fillStyle = p.fadeX; ctx.fillRect(0, 0, W, H); }
@@ -491,6 +510,7 @@ function hasWebGL() {
 }
 
 let running = false, idle = 0, navH = 72, lastW = 0, lastH = 0;
+let adapt = 1, emaMs = 16;   // calidad adaptativa: baja sola la resolución en movimiento si el equipo va lento
 const navbar = document.querySelector('.navbar');
 
 /* Ajusta cada tarjeta para que la descripción SIEMPRE quede fija junto a la escena 3D.
@@ -605,7 +625,9 @@ function measure() {
 
 function frame(now) {
     measure();
-    const dtf = Math.min(3, Math.max(.5, (now - (frame.last || now)) / 16.67)); frame.last = now;
+    const ms = now - (frame.last || now);
+    const dtf = Math.min(3, Math.max(.5, ms / 16.67)); frame.last = now;
+    let adapted = false;
     const theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
     const k = reduced ? 1 : 1 - Math.pow(0.8, dtf);   // mismo suavizado a 60, 120 o 144 Hz
     let active = false;
@@ -625,7 +647,14 @@ function frame(now) {
         }
         if (p.visible) {
             sizeCanvas(p);
-            const sc = fast ? QUALITY.moveScale : 1;
+            if (fast && !adapted && ms > 0) {
+                adapted = true;
+                emaMs = emaMs * .9 + Math.min(ms, 100) * .1;
+                if (emaMs > 24) adapt = Math.max(.65, adapt - .04);
+                else if (emaMs < 18) adapt = Math.min(1, adapt + .01);
+            }
+            const base = isSmall() ? QUALITY.moveScaleSmall : QUALITY.moveScale;
+            const sc = fast ? Math.max(.4, base * adapt) : 1;
             if (moving || p.dirty || p.theme !== theme || p.sc !== sc) {
                 p.dirty = false; p.theme = theme; p.sc = sc;
                 renderProject(p, theme, sc);
