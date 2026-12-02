@@ -142,5 +142,8 @@ window.PB_DICT = {
   "Parking Center S.A.S — vista 3D en computador y celular": "Parking Center S.A.S — 3D view on computer and phone",
   "Carnetización Digital Institucional — vista 3D en computador y celular": "Carnetización Digital Institucional — 3D view on computer and phone",
   "developer-os — vista 3D en computador y celular": "developer-os — 3D view on computer and phone",
-  "Herencia Culinaria — vista 3D en computador y celular": "Herencia Culinaria — 3D view on computer and phone"
+  "Herencia Culinaria — vista 3D en computador y celular": "Herencia Culinaria — 3D view on computer and phone",
+  "Cuentas de cobro de contratistas SENA — vista 3D en computador y celular": "SENA contractors' payment claims — 3D view on computer and phone",
+  "Cuentas de cobro de contratistas SENA": "SENA contractors' payment claims",
+  "Centraliza la carga de documentos, la revisión y los vistos buenos de las cuentas de cobro de los contratistas del SENA Centro de Palmira, mejorando el seguimiento y la trazabilidad.": "Centralizes document uploads, review and approvals of payment claims for SENA Palmira contractors, improving tracking and traceability."
 };

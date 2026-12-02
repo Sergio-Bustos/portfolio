@@ -135,14 +135,22 @@ function screenMaterial(aspect) {
                 float ty = 1.0 - uv.y, iy;
                 if (h >= 1.0) iy = ty / h + pan * (1.0 - 1.0 / h);
                 else iy = (ty - (1.0 - h) * 0.5) / h;
-                if (iy < 0.0) return top;
-                if (iy > 1.0) return bot;
-                vec2 p = vec2(uv.x, 1.0 - iy);
+                // La textura se muestrea SIEMPRE, antes de cualquier 'if': dentro de una rama las derivadas
+                // quedan indefinidas en el borde de la captura y la GPU elegía un mipmap erróneo
+                // (fila de píxeles con el color promedio = "línea" encima de la imagen).
+                // Además se descartan 2 texeles de cada borde (filas/columnas sucias de la captura).
+                vec2 p = vec2(clamp(uv.x, 2.0 * ts.x, 1.0 - 2.0 * ts.x),
+                              clamp(1.0 - iy, 2.0 * ts.y, 1.0 - 2.0 * ts.y));
                 vec3 c = texture2D(t, p, uBias).rgb;
                 // Afinado suave (unsharp mask): recupera el detalle que quita el filtrado al reducir la captura
                 vec3 bl = (texture2D(t, p + vec2(ts.x, 0.0)).rgb + texture2D(t, p - vec2(ts.x, 0.0)).rgb
                          + texture2D(t, p + vec2(0.0, ts.y)).rgb + texture2D(t, p - vec2(0.0, ts.y)).rgb) * 0.25;
-                return clamp(c + (c - bl) * uSharp, 0.0, 1.0);
+                vec3 img = clamp(c + (c - bl) * uSharp, 0.0, 1.0);
+                // Borde de la captura (cuando es más baja que la pantalla): unión suavizada de ~1 px, sin escalón duro
+                float aa = max(fwidth(iy), 1e-5);
+                float wt = clamp(iy / aa + 0.5, 0.0, 1.0);
+                float wb = clamp((1.0 - iy) / aa + 0.5, 0.0, 1.0);
+                return mix(bot, mix(top, img, wt), wb);
             }
             void main() {
                 vec3 off = uOff + vec3(0.010, 0.012, 0.030) * (1.0 - vUv.y) + uAccent2 * 0.035 * smoothstep(0.2, 1.0, vUv.x * vUv.y);
