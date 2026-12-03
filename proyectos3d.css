@@ -252,3 +252,16 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     -webkit-backdrop-filter: none;
             backdrop-filter: none;
 }
+
+
+/* ------------------------------------------------------------
+   Sin animaciones pesadas de fondo ni cursor personalizado:
+   aurora y cuadrícula quedan estáticas; no hay óvalo, punto,
+   chispas ni onda al hacer click. El cursor del sistema es el normal.
+   ------------------------------------------------------------ */
+.aurora i, .bg-grid, .bg-grid::before, .bg-grid::after { animation: none !important; }
+.cursor-ring, .cursor-dot, .cursor-glow, .spark, .ripple { display: none !important; }
+@media (hover: hover) and (pointer: fine) {
+    body { cursor: auto !important; }
+    a, button, .btn, [role="button"], summary, label, select, .theme-toggle, .music-toggle { cursor: pointer !important; }
+}

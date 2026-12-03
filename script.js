@@ -28,13 +28,13 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
     { const l = document.createElement('script'); l.src = 'idiomas.js'; document.head.appendChild(l); }
 
 
-    // ── 1. Capas de fondo (aurora + cuadrícula + red de partículas) ─────
+    // ── 1. Capas de fondo (aurora + cuadrícula, estáticas) ─────
 
     const fx = document.createElement('div');
     fx.className = 'bg-fx';
     fx.setAttribute('aria-hidden', 'true');
     fx.innerHTML = '<div class="aurora"><i></i><i></i><i></i></div><div class="bg-grid"></div>' +
-                   '<canvas></canvas><div class="cursor-glow"></div>';
+                   '';
     body.prepend(fx);
 
     const progressBar = document.createElement('div');
@@ -42,118 +42,10 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
     body.prepend(progressBar);
 
     const aurora = $('.aurora', fx);
-    const cursorGlow = $('.cursor-glow', fx);
+    
 
-
-    // ── 2. Red de partículas con "corriente eléctrica" ──────────────────
-
-    const net = (function () {
-        const canvas = $('canvas', fx);
-        const ctx = canvas.getContext('2d');
-        let w = 0, h = 0, dpr = 1, pts = [], pulses = [], colors = {};
-        const mouse = { x: -9999, y: -9999 };
-        let last = 0, running = true, lastPulse = 0;
-
-        function readColors() {
-            const cs = getComputedStyle(body);
-            colors = {
-                a: cs.getPropertyValue('--accent').trim() || '#22d3ee',
-                b: cs.getPropertyValue('--accent2').trim() || '#8b5cf6',
-                s: cs.getPropertyValue('--accent3').trim() || '#fbbf24',
-                k: body.classList.contains('light-mode') ? 0.5 : 0.38
-            };
-        }
-
-        function resize() {
-            dpr = Math.min(window.devicePixelRatio || 1, finePointer ? 1.5 : 1);
-            w = window.innerWidth; h = window.innerHeight;
-            canvas.width = w * dpr; canvas.height = h * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const n = Math.min(w < 700 ? 38 : 72, Math.floor((w * h) / 17000));
-            pts = Array.from({ length: n }, () => ({
-                x: Math.random() * w, y: Math.random() * h,
-                vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
-                r: Math.random() * 1.4 + .9
-            }));
-            pulses = [];
-        }
-
-        const minDt = finePointer ? 22 : 33; // ~45 fps en escritorio y ~30 en celular (se ve igual, gasta menos)
-        function frame(t) {
-            if (!running) return;
-            // Con la sección de proyectos 3D en pantalla, o mientras se hace scroll, se pausa el dibujo
-            if (body.classList.contains('p3d-active') || body.classList.contains('is-scrolling')) { last = t; requestAnimationFrame(frame); return; }
-            if (t - last < minDt) { requestAnimationFrame(frame); return; }
-            const dt = Math.min(48, t - last) / 16.7; last = t;
-            ctx.clearRect(0, 0, w, h);
-            const LINK = w < 700 ? 110 : 130;
-
-            for (const p of pts) {
-                p.x += p.vx * dt; p.y += p.vy * dt;
-                if (p.x < -20) p.x = w + 20; else if (p.x > w + 20) p.x = -20;
-                if (p.y < -20) p.y = h + 20; else if (p.y > h + 20) p.y = -20;
-                const dx = mouse.x - p.x, dy = mouse.y - p.y, d2 = dx * dx + dy * dy;
-                if (d2 < 190 * 190 && d2 > 1) { const f = (1 - Math.sqrt(d2) / 190) * .02 * dt; p.vx += dx * f * .05; p.vy += dy * f * .05; }
-                p.vx = clamp(p.vx, -.9, .9); p.vy = clamp(p.vy, -.9, .9);
-            }
-
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = colors.a;
-            for (let i = 0; i < pts.length; i++) {
-                const a = pts[i];
-                for (let j = i + 1; j < pts.length; j++) {
-                    const b = pts[j], dx = a.x - b.x, dy = a.y - b.y, d = dx * dx + dy * dy;
-                    if (d < LINK * LINK) {
-                        ctx.globalAlpha = (1 - Math.sqrt(d) / LINK) * colors.k;
-                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-                    }
-                }
-                const mx = a.x - mouse.x, my = a.y - mouse.y, md = Math.sqrt(mx * mx + my * my);
-                if (md < 200) {
-                    ctx.globalAlpha = (1 - md / 200) * .75;
-                    ctx.strokeStyle = colors.b;
-                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
-                    ctx.strokeStyle = colors.a;
-                }
-            }
-
-            ctx.fillStyle = colors.a;
-            ctx.globalAlpha = .75;
-            for (const p of pts) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
-
-            // Pulsos de energía viajando por las conexiones
-            if (t - lastPulse > 260 && pts.length) {
-                lastPulse = t;
-                const a = pts[(Math.random() * pts.length) | 0];
-                let best = null, bd = LINK * LINK;
-                for (const b of pts) { if (b === a) continue; const dx = a.x - b.x, dy = a.y - b.y, d = dx * dx + dy * dy; if (d < bd && Math.random() < .5) { bd = d; best = b; } }
-                if (best && pulses.length < 14) pulses.push({ a, b: best, t: 0 });
-            }
-            pulses = pulses.filter(p => (p.t += .028 * dt) < 1);
-            for (const p of pulses) {
-                const x = lerp(p.a.x, p.b.x, p.t), y = lerp(p.a.y, p.b.y, p.t);
-                ctx.fillStyle = colors.s;
-                ctx.globalAlpha = .22; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.283); ctx.fill();
-                ctx.globalAlpha = 1;   ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.283); ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-            requestAnimationFrame(frame);
-        }
-
-        function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
-        readColors(); resize();
-        if (reduced) { running = true; frame(0); running = false; }
-        else requestAnimationFrame(frame);
-
-        let rt;
-        window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 200); });
-        window.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
-        document.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) running = false; else if (!reduced) start();
-        });
-        return { readColors };
-    })();
+    // ── 2. (Eliminado) red de figuras/partículas animadas ───────────────
+    const net = { readColors() {} };
 
 
     // ── 3. Tema oscuro/claro con transición circular ────────────────────
@@ -465,61 +357,14 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
             b.addEventListener('pointerleave', () => { b.style.setProperty('--bx', '0px'); b.style.setProperty('--by', '0px'); });
         });
     }
-    document.addEventListener('pointerdown', e => {
-        const b = e.target.closest('.btn');
-        if (!b || reduced) return;
-        const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height);
-        const rip = document.createElement('span');
-        rip.className = 'ripple';
-        rip.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
-        b.appendChild(rip);
-        setTimeout(() => rip.remove(), 750);
-    });
 
-
-    // ── 10. Cursor personalizado, chispas y parallax del hero ───────────
+    // ── 10. Parallax del hero (sin cursor personalizado, sin chispas, sin óvalo) ───
 
     const heroVisual = $('.hero-visual');
-    let tx = innerWidth / 2, ty = innerHeight / 2;
-
-    if (finePointer && !reduced) {
-        const ring = document.createElement('div'); ring.className = 'cursor-ring';
-        const dot = document.createElement('div'); dot.className = 'cursor-dot';
-        body.append(ring, dot);
-        let rx = tx, ry = ty, gx = tx, gy = ty, lastSpark = { x: 0, y: 0 };
-
+    if (finePointer && !reduced && heroVisual) {
         window.addEventListener('pointermove', e => {
-            tx = e.clientX; ty = e.clientY;
-            ring.classList.add('on'); dot.classList.add('on'); cursorGlow.classList.add('on');
-            dot.style.transform = `translate(${tx}px, ${ty}px)`;
-
-            if (Math.hypot(tx - lastSpark.x, ty - lastSpark.y) > 34) {
-                lastSpark = { x: tx, y: ty };
-                const s = document.createElement('i');
-                s.className = 'spark';
-                s.style.left = tx + 'px'; s.style.top = ty + 'px';
-                s.style.setProperty('--sx', (Math.random() * 60 - 30) + 'px');
-                s.style.setProperty('--sy2', (Math.random() * 60 - 10) + 'px');
-                body.appendChild(s);
-                setTimeout(() => s.remove(), 800);
-            }
-            if (heroVisual) {
-                heroVisual.style.setProperty('--mx', ((e.clientX / innerWidth - .5) * 2).toFixed(3));
-                heroVisual.style.setProperty('--my', ((e.clientY / innerHeight - .5) * 2).toFixed(3));
-            }
+            heroVisual.style.setProperty('--mx', ((e.clientX / innerWidth - .5) * 2).toFixed(3));
+            heroVisual.style.setProperty('--my', ((e.clientY / innerHeight - .5) * 2).toFixed(3));
         }, { passive: true });
-        document.addEventListener('pointerleave', () => {
-            ring.classList.remove('on'); dot.classList.remove('on'); cursorGlow.classList.remove('on');
-        });
-        document.addEventListener('pointerover', e => {
-            ring.classList.toggle('hover', !!e.target.closest('a, button, .btn, .tech-chip, .hero-badge, .theme-toggle'));
-        });
-        (function loop() {
-            rx = lerp(rx, tx, .18); ry = lerp(ry, ty, .18);
-            gx = lerp(gx, tx, .08); gy = lerp(gy, ty, .08);
-            ring.style.transform = `translate(${rx}px, ${ry}px)`;
-            cursorGlow.style.transform = `translate(${gx}px, ${gy}px)`;
-            requestAnimationFrame(loop);
-        })();
     }
 })();
