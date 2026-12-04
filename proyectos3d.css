@@ -269,3 +269,6 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
 /* El hero no se desplaza con el scroll (evitaba que los botones quedaran debajo de la cinta de tecnologías) */
 .hero-content { transform: none !important; }
 .hero-section { position: relative; z-index: 2; }
+
+/* Logo SB sin el punto amarillo parpadeante */
+.navbar-brand::before, .navbar-brand::after { content: none !important; display: none !important; animation: none !important; }

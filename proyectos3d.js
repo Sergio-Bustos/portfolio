@@ -703,6 +703,12 @@ function init() {
     const ro = new ResizeObserver(() => { projects.forEach(p => { p.dirty = true; }); kick(); });
     projects.forEach(p => ro.observe(p.stage));
 
+    // Si cambia el alto de la tarjeta de información (p. ej. al traducir a inglés, con textos más largos)
+    // se vuelve a ajustar: antes la tarjeta crecía y le quitaba espacio a la escena 3D, que quedaba diminuta
+    let infoT;
+    const roInfo = new ResizeObserver(() => { clearTimeout(infoT); infoT = setTimeout(() => { layout(true); kick(); }, 60); });
+    projects.forEach(p => roInfo.observe(p.info));
+
     layout(true);
 
     // Mientras la sección de proyectos está en pantalla se congela el fondo animado
