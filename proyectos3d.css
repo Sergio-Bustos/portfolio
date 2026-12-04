@@ -265,3 +265,7 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     body { cursor: auto !important; }
     a, button, .btn, [role="button"], summary, label, select, .theme-toggle, .music-toggle { cursor: pointer !important; }
 }
+
+/* El hero no se desplaza con el scroll (evitaba que los botones quedaran debajo de la cinta de tecnologías) */
+.hero-content { transform: none !important; }
+.hero-section { position: relative; z-index: 2; }

@@ -292,9 +292,7 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
         // 2) escrituras
         progressBar.style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : 0);
         if (navbar) navbar.classList.toggle('scrolled', y > 30);
-        const sy = Math.min(y, 1200);
-        if (heroContent) heroContent.style.setProperty('--sy', sy);
-        if (aurora) aurora.style.setProperty('--sy', sy);
+        // (sin parallax del hero al bajar: el contenido ya no se desplaza por debajo de la cinta de tecnologías)
         if (tr) timeline.style.setProperty('--tp', clamp((innerHeight * .62 - tr.top) / tr.height, 0, 1).toFixed(4));
         navLinks.forEach(l => l.classList.toggle('active', !!currentId && l.getAttribute('href') === '#' + currentId));
     }
