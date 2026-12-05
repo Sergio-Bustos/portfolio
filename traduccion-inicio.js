@@ -156,5 +156,6 @@ window.PB_DICT = {
   "Herencia Culinaria — vista 3D en computador y celular": "Herencia Culinaria — 3D view on computer and phone",
   "Cuentas de cobro de contratistas SENA — vista 3D en computador y celular": "SENA Contractor Payment Claims — 3D view on computer and phone",
   "Cuentas de cobro de contratistas SENA": "SENA Contractor Payment Claims",
-  "Centraliza la carga de documentos, la revisión y los vistos buenos de las cuentas de cobro de los contratistas del SENA Centro de Palmira, mejorando el seguimiento y la trazabilidad.": "Centralizes document uploads, review and approvals of payment claims for SENA Palmira contractors, improving tracking and traceability."
+  "Centraliza la carga de documentos, la revisión y los vistos buenos de las cuentas de cobro de los contratistas del SENA Centro de Palmira, mejorando el seguimiento y la trazabilidad.": "Centralizes document uploads, review and approvals of payment claims for SENA Palmira contractors, improving tracking and traceability.",
+  "Landing page de un emprendimiento casero y natural de comida integral y saludable.": "Landing page for a homemade, natural business selling whole-food, healthy meals."
 };
