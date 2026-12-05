@@ -164,7 +164,12 @@ function screenMaterial(aspect) {
                 float w = 1.0 - smoothstep(edge, edge + soft, ty);
                 vec3 col = mix(a, b, w);
                 float live = step(0.002, uMix) * step(uMix, 0.998);
-                col += mix(uAccent, uAccent2, vUv.x) * exp(-abs(ty - edge - soft * 0.5) * 38.0) * 0.55 * live;
+                // Línea del barrido: antes se SUMABA luz, y sobre capturas casi blancas (Cambio Climático) se quemaba y no se veía.
+                // Ahora se mezcla el color de la línea (no se suma) y lleva una sombra suave alrededor: se ve sobre fondos claros y oscuros.
+                float lineD = abs(ty - edge - soft * 0.5);
+                vec3 acc = mix(uAccent, uAccent2, vUv.x);
+                col *= 1.0 - 0.22 * exp(-lineD * 15.0) * live;
+                col = mix(col, acc, clamp(exp(-lineD * 38.0) * live * 0.92, 0.0, 0.92)) + acc * exp(-lineD * 38.0) * live * 0.22;
                 col = mix(off, col, uPower);
                 // (sin viñeteado ni brillo diagonal: la captura se ve tal cual es)
                 gl_FragColor = vec4(col, 1.0);
