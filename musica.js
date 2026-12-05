@@ -2,11 +2,13 @@
    MÚSICA DE FONDO (song.mp4)
    - Por defecto la página entra SIN música (no se pregunta nada).
    - Botón con ícono de nota musical en la barra para activarla/silenciarla.
-   - Al cambiar de página guarda estado y tiempo.
+   - El estado (música y sonido del mouse) se guarda en localStorage: lo respetan
+     todas las páginas y pestañas, y se sincroniza al instante entre pestañas abiertas.
+   - Solo suena la pestaña que se está viendo; al volver a otra, retoma en el mismo punto.
    ============================================================ */
 (function () {
     'use strict';
-    var VOL = 0.6, KEY = 'pb-music', fadeT;
+    var VOL = 0.6, KEY = 'pb-music', CKEY = 'pb-click', ALIVE_MS = 60000, fadeT, tapWait = false;
 
     // ── Botón de la barra (si la página no lo trae, se crea) ───────────
     if (!document.querySelector('link[href$="musica.css"]')) {
@@ -25,7 +27,7 @@
 
     // ── Botón del sonido del mouse (click.mp4) ──────────────────────────
     var PBC = window.PBClick = window.PBClick || {};
-    if (typeof PBC.on !== 'boolean') { var cv = null; try { cv = sessionStorage.getItem('pb-click'); } catch (e) {} PBC.on = cv !== '0'; }
+    if (typeof PBC.on !== 'boolean') { var cv = null; try { cv = localStorage.getItem(CKEY); } catch (e) {} PBC.on = cv !== '0'; }
     var cbtn = document.getElementById('clickToggle');
     if (!cbtn) {
         cbtn = document.getElementById('clickToggle');
@@ -38,11 +40,12 @@
         }
     }
     function paintClick() { if (cbtn) { cbtn.classList.toggle('on', PBC.on); cbtn.setAttribute('aria-pressed', String(PBC.on)); } }
+    PBC.paint = paintClick;   // script.js lo usa cuando otra pestaña cambia el sonido del mouse
     paintClick();
     if (cbtn) {
         cbtn.addEventListener('click', function () {
             PBC.on = !PBC.on; paintClick();
-            try { sessionStorage.setItem('pb-click', PBC.on ? '1' : '0'); } catch (e) {}
+            try { localStorage.setItem(CKEY, PBC.on ? '1' : '0'); } catch (e) {}
             if (PBC.on && PBC.play) PBC.play();
         });
     }
@@ -59,13 +62,26 @@
     var wanted = false; // Por defecto entra sin música
     function paint(on) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); }
 
-    function read() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } }
-    function save() {
-        try { sessionStorage.setItem(KEY, JSON.stringify({ on: wanted, t: audio ? audio.currentTime : 0, ts: Date.now() })); } catch (e) {}
+    // Estado compartido: { on, t (seg. de la canción), ts (cuándo se midió t), alive (última señal de vida) }
+    // La posición real es t + (ahora - ts): así todas las pestañas "suenan" sobre el mismo reloj.
+    function read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+    function pos(s) { return (s.t || 0) + (Date.now() - (s.ts || Date.now())) / 1000; }
+    function write() {
+        try { var n = Date.now(); localStorage.setItem(KEY, JSON.stringify({ on: wanted, t: audio ? audio.currentTime : 0, ts: n, alive: n })); } catch (e) {}
     }
+    function beat() {   // solo avisa "hay una página abierta"; no toca la posición
+        if (!wanted) return;
+        var s = read(); if (!s || !s.on) return;
+        s.alive = Date.now();
+        try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    }
+    // La posición solo la escribe la pestaña que realmente está sonando (una pausada no puede dañar el reloj)
+    function saveTime() { if (audio && !audio.paused) write(); else beat(); }
+
     var lastSave = 0;
-    if (audio) audio.addEventListener('timeupdate', function () { var n = Date.now(); if (n - lastSave > 1000) { lastSave = n; save(); } });
-    window.addEventListener('pagehide', save);
+    if (audio) audio.addEventListener('timeupdate', function () { var n = Date.now(); if (n - lastSave > 1000) { lastSave = n; if (wanted) saveTime(); } });
+    setInterval(function () { if (wanted) saveTime(); }, 4000);   // también las pestañas ocultas dan señal de vida
+    window.addEventListener('pagehide', function () { if (wanted) saveTime(); });
 
     function seek(t) {
         if (!audio || !(t > 0)) return;
@@ -84,56 +100,85 @@
         }, 40);
     }
 
+    // Reproduce alineada con el reloj compartido (solo si esta pestaña se está viendo)
+    function resumeSynced(fadeMs) {
+        if (!audio || !wanted || document.hidden) return;
+        var s = read(); if (s && s.on) seek(pos(s));
+        var r; try { r = audio.play(); } catch (e) { r = null; }
+        if (r && r.then) r.then(function () { fade(VOL, fadeMs || 600); write(); }).catch(waitForTap);
+        else fade(VOL, fadeMs || 600);
+    }
+
     function start(fadeMs) {
         wanted = true;
         if (!audio) { paint(false); return; }
         var r; try { r = audio.play(); } catch (e) { r = null; }
         paint(true);
-        if (r && r.then) r.then(function () { fade(VOL, fadeMs || 1400); save(); }).catch(waitForTap);
+        if (r && r.then) r.then(function () { fade(VOL, fadeMs || 1400); write(); }).catch(waitForTap);
         else fade(VOL, fadeMs || 1400);
-        save();
+        write();
     }
 
     function stop() {
-        wanted = false; paint(false); save();
-        if (audio) fade(0, 350, function () { try { audio.pause(); } catch (e) {} save(); });
+        wanted = false; paint(false); write();
+        if (audio) fade(0, 350, function () { try { audio.pause(); } catch (e) {} });
     }
 
+    // Si el navegador bloquea el audio automático (pasa al cambiar de página), se retoma en el primer toque
     function waitForTap() {
-        var evs = ['pointerup', 'touchend', 'click', 'keydown'];
-        var go = function () {
-            evs.forEach(function (ev) { window.removeEventListener(ev, go, true); });
-            if (!wanted || !audio) return;
-            var r; try { r = audio.play(); } catch (e) { r = null; }
-            if (r && r.then) r.then(function () { fade(VOL, 800); }).catch(function () { wanted = false; paint(false); save(); });
+        if (tapWait) return; tapWait = true;
+        var evs = ['pointerdown', 'pointerup', 'touchend', 'mouseup', 'click', 'keydown'];
+        var go = function (ev) {
+            if (ev && ev.target && btn.contains && btn.contains(ev.target)) return;   // el botón de música decide por sí mismo
+            evs.forEach(function (e) { window.removeEventListener(e, go, true); });
+            tapWait = false;
+            if (wanted) resumeSynced(800);
         };
-        evs.forEach(function (ev) { window.addEventListener(ev, go, true); });
+        evs.forEach(function (e) { window.addEventListener(e, go, true); });
     }
 
-    btn.addEventListener('click', function () { if (wanted) stop(); else start(); });
+    btn.addEventListener('click', function () {
+        // "Activa" pero bloqueada por el navegador: este toque la inicia (no la apaga)
+        if (wanted && audio && audio.paused && !document.hidden) { resumeSynced(800); return; }
+        if (wanted) stop(); else start();
+    });
 
+    // Una sola pestaña suena a la vez: la que se está viendo. Al volver a otra, retoma sincronizada.
     document.addEventListener('visibilitychange', function () {
-        if (!audio || !wanted) return;
-        if (document.hidden) { save(); try { audio.pause(); } catch (e) {} }
-        else { try { var r = audio.play(); if (r && r.catch) r.catch(waitForTap); } catch (e) {} }
+        if (!audio) return;
+        if (document.hidden) { if (wanted && !audio.paused) { write(); try { audio.pause(); } catch (e) {} } }
+        else if (wanted) resumeSynced(500);
+    });
+
+    // Si en otra pestaña se enciende, se apaga o avanza la música, esta se entera al instante
+    window.addEventListener('storage', function (e) {
+        if (e.key !== KEY) return;
+        var s = null; try { s = JSON.parse(e.newValue); } catch (er) {}
+        if (!s) return;
+        if (s.on && !wanted) { wanted = true; paint(true); resumeSynced(600); }
+        else if (!s.on && wanted) {
+            wanted = false; paint(false);
+            if (audio) fade(0, 300, function () { try { audio.pause(); } catch (er) {} });
+        } else if (s.on && wanted && !document.hidden && audio) {
+            if (audio.paused) resumeSynced(500);
+            else if (Math.abs(audio.currentTime - (pos(s) % (audio.duration || 1e9))) > 1.2) seek(pos(s));   // corrige desfase
+        }
     });
 
     window.addEventListener('pageshow', function (e) {
         if (!e.persisted) return;
         var s = read();
-        if (s && s.on && audio && audio.paused) { wanted = true; paint(true); seek(s.t + (Date.now() - s.ts) / 1000); try { audio.play().catch(waitForTap); } catch (er) {} }
-        else if (s && !s.on) { wanted = false; paint(false); }
+        if (s && s.on) { wanted = true; paint(true); resumeSynced(600); }
+        else { wanted = false; paint(false); if (audio) try { audio.pause(); } catch (er) {} }
     });
 
-    // Inicialización: si ya la activó en esta pestaña se continúa; si no, queda en silencio
+    // Inicialización: si estaba activa (y hay una página del sitio abierta hace poco) continúa; si no, en silencio
     var saved = read();
-    if (saved !== null && saved.on && audio) {
-        wanted = true;
-        paint(true);
-        seek(saved.t + (Date.now() - saved.ts) / 1000);
-        var r; try { r = audio.play(); } catch (e) { r = null; }
-        if (r && r.then) r.then(function () { fade(VOL, 700); }).catch(waitForTap); else fade(VOL, 700);
+    if (saved && saved.on && audio && (Date.now() - (saved.alive || saved.ts || 0)) < ALIVE_MS) {
+        wanted = true; paint(true);
+        resumeSynced(700);
     } else {
         wanted = false; paint(false);
+        if (saved && saved.on) write();   // venció: se deja como "sin música"
     }
 })();
