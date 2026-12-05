@@ -29,3 +29,16 @@ body.light-mode .music-toggle { color: var(--accent2); }
 .click-toggle:not(.on) { color: var(--text2, var(--accent3)); opacity: .8; }
 .click-toggle.on:active .cs-ico { transform: scale(.85); }
 .click-toggle .cs-ico { transition: transform .3s var(--spring); }
+
+/* ── Listas de aprendizajes de los certificados: el hover ya no se sale de la pantalla ──
+   Antes el item se corría 12 px a la derecha en cualquier pantalla y, en el celular, se quedaba
+   "pegado" y desbordaba. Ahora: en táctil solo se resalta; el desplazamiento queda para mouse en pantallas anchas. */
+.cert-list { min-width: 0; }
+.cert-list li { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.cert-list li:hover { transform: none; }
+.cert-list li:hover::before { transform: translateY(-50%) scale(1.25); color: var(--accent3); }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    .cert-list { padding-right: 14px; }   /* reserva el espacio del desplazamiento */
+    .cert-list li:hover { transform: translateX(10px); }
+    .cert-list li:hover::before { transform: translate(6px, -50%) scale(1.3); }
+}
