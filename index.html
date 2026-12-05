@@ -39,6 +39,8 @@
     <link href="contacto.css" rel="stylesheet">
     <link href="musica.css" rel="stylesheet">
     <link href="proyectos3d.css" rel="stylesheet">
+    <link href="preloader.css" rel="stylesheet">
+    <!-- Animación de entrada: Sergio / Bustos / rayo / línea de carga -->
     <!-- Estilos de la experiencia 3D de proyectos (layout fijado por scroll, escena, indicadores) -->
 
     <script type="importmap">
@@ -59,8 +61,13 @@
 
 <!-- Pantalla de carga: cortina animada que se abre al terminar de cargar (CSS + script.js) -->
 <div class="preloader" aria-hidden="true">
-    <div class="pl-core"><span class="pl-logo">SB</span><i class="bi bi-lightning-charge-fill pl-bolt"></i></div>
-    <div class="pl-bar"><span></span></div>
+    <!-- Pirámide centrada "/ \": Sergio (angosto) → Bustos (más ancho) → rayo → línea de carga (la más ancha) -->
+    <div class="pl-stack">
+        <span class="pl-name pl-first">Sergio</span>
+        <span class="pl-name pl-last">Bustos</span>
+        <i class="bi bi-lightning-charge-fill pl-bolt"></i>
+        <div class="pl-bar"><span></span></div>
+    </div>
 </div>
 
 <!-- BODY: todo el contenido visible de la página va aquí -->
