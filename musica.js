@@ -1,10 +1,12 @@
 /* ============================================================
-   MÚSICA DE FONDO (song.mp4)
+   MÚSICA DE FONDO (song.m4a / song.mp4)
    - Por defecto la página entra SIN música (no se pregunta nada).
    - Botón con ícono de nota musical en la barra para activarla/silenciarla.
    - El estado (música y sonido del mouse) se guarda en localStorage: lo respetan
      todas las páginas y pestañas, y se sincroniza al instante entre pestañas abiertas.
-   - Solo suena la pestaña que se está viendo; al volver a otra, retoma en el mismo punto.
+   - Si la apagas, al volver a encenderla (aunque sea en otra página) sigue donde se había quedado.
+   - Solo se oye la pestaña que se está viendo; las demás siguen en silencio y al cambiar de pestaña
+     la música ya va en el punto exacto (sin esperas).
    ============================================================ */
 (function () {
     'use strict';
@@ -50,11 +52,11 @@
         });
     }
 
-    // ── Audio (song.mp4) ───────────────────────────────────────────────
+    // ── Audio (song.m4a — solo audio y con el índice al inicio, carga más rápido; si no existe usa song.mp4) ──
     var audio = null;
     try {
-        audio = new Audio(); audio.loop = true; audio.preload = 'metadata'; audio.volume = 0;
-        var exts = ['mp4', 'mp3', 'm4a', 'ogg', 'wav'], i = 0;
+        audio = new Audio(); audio.loop = true; audio.preload = 'auto'; audio.volume = 0;
+        var exts = ['m4a', 'mp4', 'mp3', 'ogg', 'wav'], i = 0;
         var next = function () { if (i < exts.length) { audio.src = 'song.' + exts[i++]; audio.load(); } };
         audio.addEventListener('error', next); next();
     } catch (e) { audio = null; }
@@ -63,20 +65,28 @@
     function paint(on) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); }
 
     // Estado compartido: { on, t (seg. de la canción), ts (cuándo se midió t), alive (última señal de vida) }
-    // La posición real es t + (ahora - ts): así todas las pestañas "suenan" sobre el mismo reloj.
+    //  · encendida: la posición real es t + (ahora - ts)  → todas las pestañas "suenan" sobre el mismo reloj
+    //  · apagada:   t queda CONGELADO donde se detuvo → al volver a encenderla (en cualquier página) continúa ahí
     function read() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
     function pos(s) { return (s.t || 0) + (Date.now() - (s.ts || Date.now())) / 1000; }
-    function write() {
-        try { var n = Date.now(); localStorage.setItem(KEY, JSON.stringify({ on: wanted, t: audio ? audio.currentTime : 0, ts: n, alive: n })); } catch (e) {}
+    function curPos() {
+        if (audio && !audio.paused && audio.currentTime > 0) return audio.currentTime;
+        var s = read();
+        if (s) return s.on ? pos(s) : (s.t || 0);
+        return audio ? audio.currentTime : 0;
     }
+    function put(on, t) {
+        try { var n = Date.now(); localStorage.setItem(KEY, JSON.stringify({ on: on, t: t || 0, ts: n, alive: n })); } catch (e) {}
+    }
+    function write() { put(wanted, curPos()); }
     function beat() {   // solo avisa "hay una página abierta"; no toca la posición
         if (!wanted) return;
         var s = read(); if (!s || !s.on) return;
         s.alive = Date.now();
         try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
     }
-    // La posición solo la escribe la pestaña que realmente está sonando (una pausada no puede dañar el reloj)
-    function saveTime() { if (audio && !audio.paused) write(); else beat(); }
+    // La posición solo la escribe la pestaña que se está viendo y sonando (las demás no pueden dañar el reloj)
+    function saveTime() { if (audio && !audio.paused && !document.hidden) write(); else beat(); }
 
     var lastSave = 0;
     if (audio) audio.addEventListener('timeupdate', function () { var n = Date.now(); if (n - lastSave > 1000) { lastSave = n; if (wanted) saveTime(); } });
@@ -100,10 +110,21 @@
         }, 40);
     }
 
-    // Reproduce alineada con el reloj compartido (solo si esta pestaña se está viendo)
+    // Deja la música sonando en esta pestaña, alineada con el reloj compartido (solo si se está viendo)
     function resumeSynced(fadeMs) {
         if (!audio || !wanted || document.hidden) return;
-        var s = read(); if (s && s.on) seek(pos(s));
+        var s = read();
+        var target = s ? (s.on ? pos(s) : (s.t || 0)) : 0;
+        audio.muted = false;
+        if (!audio.paused) {
+            // Venía sonando en silencio en segundo plano: ya está casi en su punto, solo se corrige si se desfasó
+            var d = audio.duration, tt = isFinite(d) && d > 0 ? target % d : target;
+            if (Math.abs(audio.currentTime - tt) > 0.4) seek(target);
+            fade(VOL, fadeMs || 200);
+            write();
+            return;
+        }
+        seek(target);
         var r; try { r = audio.play(); } catch (e) { r = null; }
         if (r && r.then) r.then(function () { fade(VOL, fadeMs || 600); write(); }).catch(waitForTap);
         else fade(VOL, fadeMs || 600);
@@ -112,6 +133,10 @@
     function start(fadeMs) {
         wanted = true;
         if (!audio) { paint(false); return; }
+        // Si estaba apagada, continúa donde se quedó (no reinicia); si ya sonaba en otra pestaña, se alinea con ella
+        var s = read(), from = s ? (s.on ? pos(s) : (s.t || 0)) : 0;
+        if (from > 0 && audio.paused) seek(from);
+        audio.muted = false;
         var r; try { r = audio.play(); } catch (e) { r = null; }
         paint(true);
         if (r && r.then) r.then(function () { fade(VOL, fadeMs || 1400); write(); }).catch(waitForTap);
@@ -120,7 +145,9 @@
     }
 
     function stop() {
-        wanted = false; paint(false); write();
+        var t = curPos();            // posición exacta donde se detuvo
+        wanted = false; paint(false);
+        put(false, t);               // queda guardada para cuando se vuelva a encender
         if (audio) fade(0, 350, function () { try { audio.pause(); } catch (e) {} });
     }
 
@@ -143,11 +170,15 @@
         if (wanted) stop(); else start();
     });
 
-    // Una sola pestaña suena a la vez: la que se está viendo. Al volver a otra, retoma sincronizada.
+    // Cambio de pestaña: la que se deja sigue "sonando" en silencio (así no pierde el punto ni hay que volver a cargar nada)
+    // y la que se abre solo sube el volumen en el punto exacto → sin esperas.
     document.addEventListener('visibilitychange', function () {
-        if (!audio) return;
-        if (document.hidden) { if (wanted && !audio.paused) { write(); try { audio.pause(); } catch (e) {} } }
-        else if (wanted) resumeSynced(500);
+        if (!audio || !wanted) return;
+        if (document.hidden) { if (!audio.paused) { write(); audio.muted = true; } }
+        else {
+            resumeSynced(250);
+            setTimeout(function () { if (wanted && !document.hidden && audio.paused) resumeSynced(300); }, 300);   // por si el navegador la pausó
+        }
     });
 
     // Si en otra pestaña se enciende, se apaga o avanza la música, esta se entera al instante
@@ -179,6 +210,6 @@
         resumeSynced(700);
     } else {
         wanted = false; paint(false);
-        if (saved && saved.on) write();   // venció: se deja como "sin música"
+        if (saved && saved.on) put(false, saved.t || 0);   // venció: queda apagada, recordando dónde iba
     }
 })();
