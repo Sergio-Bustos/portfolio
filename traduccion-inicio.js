@@ -157,5 +157,7 @@ window.PB_DICT = {
   "Cuentas de cobro de contratistas SENA — vista 3D en computador y celular": "SENA Contractor Payment Claims — 3D view on computer and phone",
   "Cuentas de cobro de contratistas SENA": "SENA Contractor Payment Claims",
   "Centraliza la carga de documentos, la revisión y los vistos buenos de las cuentas de cobro de los contratistas del SENA Centro de Palmira, mejorando el seguimiento y la trazabilidad.": "Centralizes document uploads, review and approvals of payment claims for SENA Palmira contractors, improving tracking and traceability.",
-  "Landing page de un emprendimiento casero y natural de comida integral y saludable.": "Landing page for a homemade, natural business selling whole-food, healthy meals."
+  "Landing page de un emprendimiento casero y natural de comida integral y saludable.": "Landing page for a homemade, natural business selling whole-food, healthy meals.",
+  "Forma3DAI — vista 3D en computador y celular": "Forma3DAI — 3D view on computer and phone",
+  "Estudio web para explorar, visualizar, personalizar y exportar modelos 3D en formatos GLB y GLTF, con herramientas de visualización, gestión de modelos y edición directamente desde el navegador, sin backend.": "Web studio to explore, view, customize and export 3D models in GLB and GLTF formats, with viewing, model management and editing tools right in the browser, no backend needed."
 };
