@@ -15,33 +15,20 @@
 
     <title>Sergio Bustos — Desarrollador de Software &amp; futuro Ing. Eléctrico</title>
     <!-- Título que aparece en la pestaña del navegador y en resultados de búsqueda (SEO) -->
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Importa Bootstrap 5.3.8 desde CDN: framework CSS con grid system, utilidades y componentes predefinidos -->
 
     <link href="images/favicon.ico" rel="icon" type="image/png">
     <!-- Define el ícono pequeño que aparece en la pestaña del navegador (favicon), cargado desde la carpeta images/ -->
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Importa el JavaScript de Bootstrap (incluye Popper.js): necesario para componentes interactivos como carruseles, dropdowns y colapsos -->
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <!-- Importa 3 fuentes desde Google Fonts:
          · Plus Jakarta Sans (pesos 300-800): fuente principal para cuerpo y UI
          · Playfair Display (itálica y normal, pesos 700-800): para títulos decorativos con serifa
          · JetBrains Mono (pesos 400-500): para etiquetas de tecnología y código
          display=swap evita el bloqueo de renderizado mientras carga la fuente -->
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <!-- Importa Bootstrap Icons v1.11.3: librería de íconos SVG usados en toda la interfaz (GitHub, LinkedIn, WhatsApp, etc.) -->
-
-    <link href="styles.css" rel="stylesheet">
-    <link href="contacto.css" rel="stylesheet">
-    <link href="musica.css" rel="stylesheet">
-    <link href="proyectos3d.css" rel="stylesheet">
-    <link href="preloader.css" rel="stylesheet">
     <!-- Animación de entrada: Sergio / Bustos / rayo / línea de carga -->
     <!-- Estilos de la experiencia 3D de proyectos (layout fijado por scroll, escena, indicadores) -->
 
@@ -57,31 +44,75 @@
     
     <!-- Importa los estilos de la animación de flotación de los íconos de habilidades técnicas -->
 
+    <!-- Animación de entrada (CSS crítico en línea): se pinta al instante, sin esperar a Bootstrap, fuentes ni styles.css -->
+    <style id="pl-critical">
+        .preloader { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #05060b; color: #fff; animation: curtainUp .9s cubic-bezier(.77, 0, .18, 1) 3s forwards; }
+        .preloader.done { animation-delay: 0s; }
+        .preloader .pl-stack { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; max-width: 92vw; }
+        .preloader .pl-name { display: block; font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 700; line-height: .95; letter-spacing: -.03em; background: linear-gradient(120deg, #22d3ee, #8b5cf6, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; padding: .03em .1em .12em; margin: 0 -.1em; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; opacity: 0; animation: plWordIn .38s cubic-bezier(.2, .9, .25, 1) forwards; will-change: transform, opacity; }
+        .preloader .pl-first { font-size: clamp(2.5rem, 10vw, 4.8rem); }
+        .preloader .pl-last  { font-size: clamp(3.3rem, 13.5vw, 6.4rem); animation-delay: .06s; }
+        /* Barra de carga = rayo que se revela de izquierda a derecha (solo transform: fluido y sin trabajo extra del navegador) */
+        .preloader .pl-track { --plw: min(88vw, 540px); position: relative; width: var(--plw); height: 76px; margin-top: .2rem; overflow: hidden; contain: layout paint; animation: plFlash .5s ease 1.28s both; }
+        .preloader .pl-win { position: absolute; inset: 8px 0; overflow: hidden; transform: translate3d(-100%, 0, 0); animation: plSlideIn 1.15s cubic-bezier(.4, .05, .25, 1) .1s forwards; will-change: transform; }
+        .preloader .pl-rayo { display: block; width: 100%; height: 100%; overflow: visible; transform: translate3d(100%, 0, 0); animation: plSlideOut 1.15s cubic-bezier(.4, .05, .25, 1) .1s forwards; will-change: transform; }
+        .preloader .pl-rayo path { fill: none; stroke: url(#plg); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+        .preloader .pl-r-halo { stroke-width: 9; opacity: .3; }
+        .preloader .pl-r-core { stroke-width: 2.6; }
+        .preloader .pl-r-ram  { stroke-width: 1.5; opacity: .85; }
+        /* chispa que va en la punta del rayo mientras avanza */
+        .preloader .pl-spark { position: absolute; left: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, rgba(244, 114, 182, .85) 45%, rgba(139, 92, 246, 0) 72%); opacity: 0; transform: translate3d(0, 0, 0); animation: plSpark 1.15s cubic-bezier(.4, .05, .25, 1) .1s forwards; will-change: transform, opacity; }
+        @keyframes plWordIn   { from { opacity: 0; transform: translate3d(0, -14px, 0); } to { opacity: 1; transform: none; } }
+        @keyframes plSlideIn  { to { transform: translate3d(0, 0, 0); } }
+        @keyframes plSlideOut { to { transform: translate3d(0, 0, 0); } }
+        @keyframes plSpark    { 0% { opacity: 1; transform: translate3d(0, 0, 0); } 92% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--plw), 0, 0); } }
+        @keyframes plFlash    { 0%, 100% { opacity: 1; } 25% { opacity: .45; } 50% { opacity: 1; } 75% { opacity: .7; } }
+        @keyframes curtainUp  { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+        body:not(.has-preloader) .preloader { display: none; }
+        @media (prefers-reduced-motion: reduce) {
+            .preloader .pl-name { opacity: 1; animation: none; }
+            .preloader .pl-win, .preloader .pl-rayo { transform: none; animation: none; }
+            .preloader .pl-spark, .preloader .pl-track { animation: none; }
+        }
+    </style>
+
 </head>
 
 <body class="has-preloader">
 
 <!-- Pantalla de carga: cortina animada que se abre al terminar de cargar (CSS + script.js) -->
 <div class="preloader" aria-hidden="true">
-    <!-- Sergio (angosto) → Bustos (más ancho) → rayo horizontal que se dibuja como barra de carga -->
+    <!-- Sergio (angosto) → Bustos (más ancho) → rayo que se revela de izquierda a derecha como barra de carga -->
     <div class="pl-stack">
         <span class="pl-name pl-first">Sergio</span>
         <span class="pl-name pl-last">Bustos</span>
-        <div class="pl-bar">
-            <svg class="pl-rayo" viewBox="0 0 400 60" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-                <defs>
-                    <linearGradient id="plg" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#f472b6"/>
-                    </linearGradient>
-                </defs>
-                <path class="pl-r-halo" pathLength="1" d="M2 32 L54 28 L88 10 L74 34 L128 26 L160 6 L142 40 L200 30 L234 12 L220 44 L276 32 L310 8 L296 38 L350 28 L378 16 L368 34 L398 28"/>
-                <path class="pl-r-ram" pathLength="1" d="M74 34 L66 46 L72 54 M142 40 L150 52 L146 58 M220 44 L212 54 M296 38 L304 50 L300 57 M160 6 L172 2 M310 8 L320 3 L326 8 M378 16 L388 8"/>
-                <path class="pl-r-core" pathLength="1" d="M2 32 L54 28 L88 10 L74 34 L128 26 L160 6 L142 40 L200 30 L234 12 L220 44 L276 32 L310 8 L296 38 L350 28 L378 16 L368 34 L398 28"/>
-                <path class="pl-r-hot" pathLength="1" d="M2 32 L54 28 L88 10 L74 34 L128 26 L160 6 L142 40 L200 30 L234 12 L220 44 L276 32 L310 8 L296 38 L350 28 L378 16 L368 34 L398 28"/>
-            </svg>
+        <div class="pl-track">
+            <div class="pl-win">
+                <svg class="pl-rayo" viewBox="0 0 400 60" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="plg" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#f472b6"/>
+                        </linearGradient>
+                    </defs>
+                    <path class="pl-r-halo" d="M2 32 L54 28 L88 10 L74 34 L128 26 L160 6 L142 40 L200 30 L234 12 L220 44 L276 32 L310 8 L296 38 L350 28 L378 16 L368 34 L398 28"/>
+                    <path class="pl-r-ram" d="M74 34 L66 46 L72 54 M142 40 L150 52 L146 58 M220 44 L212 54 M296 38 L304 50 L300 57 M160 6 L172 2 M310 8 L320 3 L326 8 M378 16 L388 8"/>
+                    <path class="pl-r-core" d="M2 32 L54 28 L88 10 L74 34 L128 26 L160 6 L142 40 L200 30 L234 12 L220 44 L276 32 L310 8 L296 38 L350 28 L378 16 L368 34 L398 28"/>
+                </svg>
+            </div>
+            <i class="pl-spark"></i>
         </div>
     </div>
 </div>
+
+<!-- Recursos pesados: van DESPUÉS del preloader para que la animación se pinte al instante, sin esperar a Bootstrap, fuentes ni estilos -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link href="contacto.css" rel="stylesheet">
+<link href="musica.css" rel="stylesheet">
+<link href="proyectos3d.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- BODY: todo el contenido visible de la página va aquí -->
 
@@ -1471,3 +1502,4 @@
 <!-- FIN: body -->
 </html>
 <!-- FIN: documento HTML -->
+
