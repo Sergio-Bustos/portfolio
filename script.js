@@ -206,12 +206,12 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
     const pre = $('.preloader');
     if (pre) {
         const begin = () => {
-            const t0 = performance.now();
+            const t0 = (window.PBGate && window.PBGate.open) ? performance.now() : 0;   // sin compuerta: se cuenta desde que abrió la página
             const finish = () => {
                 setTimeout(() => {
                     pre.classList.add('done');
-                    setTimeout(() => pre.remove(), 1400);
-                }, Math.max(0, 2000 - (performance.now() - t0)));
+                    setTimeout(() => pre.remove(), 1000);
+                }, Math.max(0, 1600 - (performance.now() - t0)));
             };
             if (document.readyState === 'complete') finish(); else window.addEventListener('load', finish);
         };
