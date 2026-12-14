@@ -44,7 +44,7 @@ const QUALITY = {
 const LX = -0.55;                    // posición X del laptop
 const PHONE = { W: 0.72, H: 1.48, D: 0.08 };
 const DOCK = new THREE.Vector3(1.75, 0, 0.42);
-const SCREEN = { W: 2.74, H: 1.56 }; // pantalla del laptop (≈16:9)
+const SCREEN = { W: 2.8, H: 1.75 };  // pantalla del laptop (16:10, marcos finísimos)
 const LID_OPEN = -15 * DEG, LID_CLOSED = 88 * DEG;
 
 // Celular: reposo (apoyado en su base) → protagonista (horizontal, frente a la cámara)
@@ -231,18 +231,18 @@ function buildRig(small) {
     const scene = new THREE.Scene();
     const rig = new THREE.Group(); scene.add(rig);
 
-    const alu = new THREE.MeshStandardMaterial({ color: 0xc3c7d6, metalness: .35, roughness: .55 });
-    const aluDark = new THREE.MeshStandardMaterial({ color: 0x9da2b3, metalness: .4, roughness: .6 });
-    const keyMat = new THREE.MeshStandardMaterial({ color: 0x262a35, metalness: .15, roughness: .55 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x050609, metalness: 0, roughness: .45 });
-    const graphite = new THREE.MeshStandardMaterial({ color: 0x2b2f3a, metalness: .8, roughness: .28 });
+    const alu = new THREE.MeshStandardMaterial({ color: 0x3b3e47, metalness: .85, roughness: .34 });
+    const aluDark = new THREE.MeshStandardMaterial({ color: 0xb9b3a8, metalness: .55, roughness: .42 });   // trackpad champán
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0x0c0d11, metalness: .2, roughness: .6 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x020305, metalness: 0, roughness: .3 });
+    const graphite = new THREE.MeshStandardMaterial({ color: 0x1b1d24, metalness: .85, roughness: .3 });
     const lens = new THREE.MeshStandardMaterial({ color: 0x0a0b10, metalness: .9, roughness: .08 });
 
     /* ---- Laptop ---- */
     const laptop = new THREE.Group(); laptop.position.x = LX; rig.add(laptop);
 
-    const base = new THREE.Mesh(roundedSlab(3.0, 2.05, 0.12, 0.14, 0.035), alu);
-    base.rotation.x = -Math.PI / 2; base.position.y = 0.06;
+    const base = new THREE.Mesh(roundedSlab(3.0, 2.05, 0.09, 0.16, 0.03), alu);
+    base.rotation.x = -Math.PI / 2; base.position.y = 0.045;
     base.castShadow = true; base.receiveShadow = true; laptop.add(base);
 
     // Teclado (instanciado: un solo draw call)
@@ -267,39 +267,39 @@ function buildRig(small) {
     const keyMesh = new THREE.InstancedMesh(keyGeo, keyMat, keys.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     keys.forEach(([x, kz, w, d], i) => {
-        m4.compose(new THREE.Vector3(x, 0.12 + 0.008, kz), q, new THREE.Vector3(w, 0.026, d));
+        m4.compose(new THREE.Vector3(x, 0.09 + 0.006, kz), q, new THREE.Vector3(w, 0.018, d));
         keyMesh.setMatrixAt(i, m4);
     });
     keyMesh.castShadow = false; keyMesh.receiveShadow = true;
     laptop.add(keyMesh);
 
-    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.05, 0.01, 0.62, 2, .004), aluDark);
-    pad.position.set(0, 0.121, 0.56); laptop.add(pad);
+    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.008, 0.68, 2, .003), aluDark);
+    pad.position.set(0, 0.092, 0.56); laptop.add(pad);
 
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.3, 20), aluDark);
-    hinge.rotation.z = Math.PI / 2; hinge.position.set(0, 0.13, -0.98); laptop.add(hinge);
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 2.4, 20), alu);
+    hinge.rotation.z = Math.PI / 2; hinge.position.set(0, 0.1, -0.99); laptop.add(hinge);
 
     // Tapa con bisagra
-    const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.155, -1.0); laptop.add(lidPivot);
-    const lid = new THREE.Mesh(roundedSlab(3.0, 1.95, 0.07, 0.12, 0.025), alu);
-    lid.position.set(0, 0.975, -0.035); lid.castShadow = true; lidPivot.add(lid);
-    const bezel = new THREE.Mesh(roundedPlane(2.9, 1.86, .09), glass);
-    bezel.position.set(0, 0.975, 0.0015); lidPivot.add(bezel);
+    const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.105, -1.0); laptop.add(lidPivot);
+    const lid = new THREE.Mesh(roundedSlab(3.0, 2.0, 0.045, 0.13, 0.02), alu);
+    lid.position.set(0, 1.0, -0.0225); lid.castShadow = true; lidPivot.add(lid);
+    const bezel = new THREE.Mesh(roundedPlane(2.9, 1.9, .1), glass);
+    bezel.position.set(0, 1.0, 0.0012); lidPivot.add(bezel);
     const lapScreenMat = screenMaterial(SCREEN.W / SCREEN.H);
-    const lapScreen = new THREE.Mesh(roundedPlane(SCREEN.W, SCREEN.H, .025), lapScreenMat);
-    lapScreen.position.set(0, 1.03, 0.003); lidPivot.add(lapScreen);
+    const lapScreen = new THREE.Mesh(roundedPlane(SCREEN.W, SCREEN.H, .03), lapScreenMat);
+    lapScreen.position.set(0, 1.0, 0.0026); lidPivot.add(lapScreen);
     const cam = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), lens);
-    cam.position.set(0, 1.875, 0.003); lidPivot.add(cam);
+    cam.position.set(0, 1.935, 0.003); lidPivot.add(cam);
     // Logo "SB" del portafolio en la parte trasera de la tapa
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({
         transparent: true, depthWrite: false,
         map: canvasTexture(256, 256, (x, w, h) => {
-            const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#22d3ee'); g.addColorStop(.55, '#8b5cf6'); g.addColorStop(1, '#f472b6');
+            const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e7e9f2'); g.addColorStop(1, '#a9aec0');
             x.fillStyle = g; x.font = '700 130px "Space Grotesk", "Plus Jakarta Sans", sans-serif';
             x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SB', w / 2, h / 2 + 6);
         })
     }));
-    logo.rotation.y = Math.PI; logo.position.set(0, 0.975, -0.0715); lidPivot.add(logo);
+    logo.rotation.y = Math.PI; logo.position.set(0, 1.0, -0.0465); lidPivot.add(logo);
 
     /* ---- Celular + base ---- */
     const dock = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.1, 0.5, 3, .04), graphite);
@@ -347,10 +347,10 @@ function buildRig(small) {
 
     const glowTex = canvasTexture(256, 256, (x, w, h) => {
         const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-        g.addColorStop(0, 'rgba(139,92,246,.55)'); g.addColorStop(.45, 'rgba(34,211,238,.18)'); g.addColorStop(1, 'rgba(34,211,238,0)');
+        g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.45, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)');
         x.fillStyle = g; x.fillRect(0, 0, w, h);
     });
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 4.2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: .55 }));
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 4.2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x8b5cf6, transparent: true, depthWrite: false, opacity: .55 }));
     glow.rotation.x = -Math.PI / 2; glow.position.set(0.45, 0.002, 0); rig.add(glow);
 
     const ring = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.575, 160), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: .35, depthWrite: false }));
@@ -369,7 +369,7 @@ function buildRig(small) {
     const rimV = new THREE.PointLight(0x8b5cf6, 7, 9, 1.6); rimV.position.set(3.4, 2.2, -1.8); scene.add(rimV);
     // (se quitó la luz de relleno ámbar: teñía de amarillo el marco del celular)
 
-    return { scene, rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring, strip };
+    return { scene, rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring, strip, rimC, rimV };
 }
 
 /* ------------------------------------------------------------
@@ -423,7 +423,11 @@ function setShot(u, k, d) {
 function renderProject(p, theme, sc = 1) {
     if (!p.w || !p.h || E.lost) return;
     ensureSize(p.w, p.h);
-    const { rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring } = E.s;
+    const { rig, lidPivot, phone, lapScreenMat, phScreenMat, ground, glow, ring, rimC, rimV, strip } = E.s;
+    // Iluminación del proyecto: cada uno tiene su propio color (data-glow en el HTML)
+    const gc = p.glow || (p.glow = (p.el.dataset.glow || '#22d3ee,#8b5cf6').split(',').map(c => new THREE.Color(c.trim())));
+    glow.material.color.copy(gc[0]); ring.material.color.copy(gc[0]); strip.material.color.copy(gc[0]);
+    rimC.color.copy(gc[0]); rimV.color.copy(gc[1] || gc[0]);
     const L = lapScreenMat.uniforms, P = phScreenMat.uniforms;
     // Orden estricto de capturas: 0 → PC inicial, 1 → PC durante el scroll, 2 → celular
     setShot(L, 'A', p.tex[0]); setShot(L, 'B', p.tex[1]); setShot(P, 'A', p.tex[2]);
