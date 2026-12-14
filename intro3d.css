@@ -7,10 +7,14 @@
    ============================================================ */
 
 /* ---------- HERO ---------- */
-.sb-story { position: relative; height: 380vh; background: #05060b; color: #fff; }
+/* El fondo oscuro se desvanece hacia abajo: no queda línea entre el hero y la siguiente sección */
+.sb-story { position: relative; height: 380vh; color: #fff;
+    background: linear-gradient(180deg, #05060b 0, #05060b calc(100% - 55vh), transparent 100%); }
 .sb-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
-.sb-bg { position: absolute; inset: 0; z-index: 0; background:
-    radial-gradient(ellipse 80% 45% at 50% 108%, rgba(139, 92, 246, .38), transparent 70%),
+.sb-bg { position: absolute; inset: 0; z-index: 0;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 72%, transparent 100%);
+    background:
+    radial-gradient(ellipse 80% 40% at 50% 92%, rgba(139, 92, 246, .38), transparent 70%),
     radial-gradient(ellipse 40% 40% at 86% 18%, rgba(34, 211, 238, .13), transparent 70%),
     radial-gradient(ellipse 40% 40% at 10% 32%, rgba(244, 114, 182, .13), transparent 70%), #05060b; }
 .sb-dot { position: absolute; border-radius: 50%; pointer-events: none;
@@ -55,9 +59,10 @@
 
 /* ---------- PUENTE HABILIDADES → PROYECTOS ---------- */
 #proyectos { padding-top: 0 !important; }
-.sb-bridge { position: relative; height: 260vh; background: #05060b; }
+.sb-bridge { position: relative; height: 260vh;
+    background: linear-gradient(180deg, transparent 0, #05060b 28vh, #05060b calc(100% - 28vh), transparent 100%); }
 .sb-bridge-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; color: #fff; opacity: var(--bf, 1);
-    background: radial-gradient(ellipse 70% 50% at 50% 110%, rgba(139, 92, 246, .28), transparent 70%), #05060b; }
+    background: radial-gradient(ellipse 70% 38% at 50% 72%, rgba(139, 92, 246, .24), transparent 70%); }
 .sb-orbs { position: absolute; inset: 0; opacity: var(--bo, 0); }
 .sb-orbs i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * 1.5vmin); aspect-ratio: 1; border-radius: 50%;
     background: radial-gradient(circle, color-mix(in srgb, var(--c) 65%, #fff) 0, var(--c) 30%, transparent 68%); filter: blur(1.5px);
@@ -70,8 +75,8 @@
 .sb-bridge-title .b2 { align-self: flex-end; text-align: right; margin-top: .1em; padding-right: .1em; font: italic 600 clamp(2.6rem, 9vw, 8.4rem)/1 'Playfair Display', Georgia, serif; letter-spacing: -.03em;
     background: linear-gradient(110deg, #22d3ee, #8b5cf6 50%, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
     opacity: var(--t2, 0); transform: translateX(calc((1 - var(--t2, 0)) * 40vw)); }
-.sb-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 26vh; opacity: var(--bo, 0);
-    background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(139, 92, 246, .34), transparent 70%); }
+.sb-floor { position: absolute; left: 0; right: 0; bottom: 10vh; height: 30vh; opacity: var(--bo, 0);
+    background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(139, 92, 246, .30), transparent 70%); }
 @media (max-width: 767px) { .sb-bridge-title { top: 26vh; } .sb-bridge-meta { top: 5.6rem; font-size: .62rem; letter-spacing: .12em; } }
 
 /* El preloader nuevo no usa el fondo ni los estilos del anterior (styles.css) */
