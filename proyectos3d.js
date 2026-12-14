@@ -44,7 +44,10 @@ const QUALITY = {
 const LX = -0.55;                    // posición X del laptop
 const PHONE = { W: 0.72, H: 1.48, D: 0.08 };
 const DOCK = new THREE.Vector3(1.75, 0, 0.42);
-const SCREEN = { W: 2.8, H: 1.75 };  // pantalla del laptop (16:10, marcos finísimos)
+const SHOT_ASPECT = 1920 / 1093;     // proporción de las capturas de PC (1920×1093 ≈ 16:9)
+const SCREEN = { W: 2.8, H: 2.8 / SHOT_ASPECT };  // pantalla del laptop con la MISMA proporción: la captura calza completa, sin recortar los costados
+const LID = { W: 3.0, H: SCREEN.H + 0.25 };       // tapa: marco de ~0.125 alrededor de la pantalla
+const LID_CY = LID.H / 2;                         // centro vertical de la tapa (su borde inferior queda en la bisagra)
 const LID_OPEN = -15 * DEG, LID_CLOSED = 88 * DEG;
 
 // Celular: reposo (apoyado en su base) → protagonista (horizontal, frente a la cámara)
@@ -53,10 +56,10 @@ const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Ve
 
 // Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
 const KEYS = [
-    { p: 0.00, t: [0.15, 0.70, -0.30], d: [0.10, 0.30, 1], w: 4.7, h: 2.7 },  // plano general
-    { p: 0.14, t: [-0.05, 0.84, -0.50], d: [0.02, 0.27, 1], w: 4.1, h: 2.5 },  // empieza el acercamiento
-    { p: 0.38, t: [LX, 1.12, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
-    { p: 0.52, t: [LX + .05, 1.10, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
+    { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 4.7, h: 2.7 },  // plano general
+    { p: 0.14, t: [-0.05, 0.80, -0.50], d: [0.02, 0.27, 1], w: 4.1, h: 2.5 },  // empieza el acercamiento
+    { p: 0.38, t: [LX, 1.04, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
+    { p: 0.52, t: [LX + .05, 1.02, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
     { p: 0.66, t: [0.75, 0.95, 0.20], d: [0.30, 0.20, 1], w: 3.4, h: 2.2 },   // transición PC → celular
     { p: 0.82, t: [1.45, 1.05, 1.05], d: [0.05, 0.06, 1], w: 1.95, h: 1.15 }, // celular protagonista
     { p: 1.00, t: [1.36, 1.03, 0.95], d: [0.20, 0.12, 1], w: 2.15, h: 1.3 }   // cierre: el celular sigue como protagonista
@@ -281,15 +284,15 @@ function buildRig(small) {
 
     // Tapa con bisagra
     const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.105, -1.0); laptop.add(lidPivot);
-    const lid = new THREE.Mesh(roundedSlab(3.0, 2.0, 0.045, 0.13, 0.02), alu);
-    lid.position.set(0, 1.0, -0.0225); lid.castShadow = true; lidPivot.add(lid);
-    const bezel = new THREE.Mesh(roundedPlane(2.9, 1.9, .1), glass);
-    bezel.position.set(0, 1.0, 0.0012); lidPivot.add(bezel);
+    const lid = new THREE.Mesh(roundedSlab(LID.W, LID.H, 0.045, 0.13, 0.02), alu);
+    lid.position.set(0, LID_CY, -0.0225); lid.castShadow = true; lidPivot.add(lid);
+    const bezel = new THREE.Mesh(roundedPlane(LID.W - .1, LID.H - .1, .1), glass);
+    bezel.position.set(0, LID_CY, 0.0012); lidPivot.add(bezel);
     const lapScreenMat = screenMaterial(SCREEN.W / SCREEN.H);
     const lapScreen = new THREE.Mesh(roundedPlane(SCREEN.W, SCREEN.H, .03), lapScreenMat);
-    lapScreen.position.set(0, 1.0, 0.0026); lidPivot.add(lapScreen);
+    lapScreen.position.set(0, LID_CY, 0.0026); lidPivot.add(lapScreen);
     const cam = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), lens);
-    cam.position.set(0, 1.935, 0.003); lidPivot.add(cam);
+    cam.position.set(0, LID.H - .065, 0.003); lidPivot.add(cam);
     // Logo "SB" del portafolio en la parte trasera de la tapa
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({
         transparent: true, depthWrite: false,
@@ -299,7 +302,7 @@ function buildRig(small) {
             x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SB', w / 2, h / 2 + 6);
         })
     }));
-    logo.rotation.y = Math.PI; logo.position.set(0, 1.0, -0.0465); lidPivot.add(logo);
+    logo.rotation.y = Math.PI; logo.position.set(0, LID_CY, -0.0465); lidPivot.add(logo);
 
     /* ---- Celular + base ---- */
     const dock = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.1, 0.5, 3, .04), graphite);
