@@ -157,7 +157,9 @@ function drawStory(now) {
     if (el.scrim) el.scrim.style.opacity = (sIn * sOut).toFixed(3);
 
     // Fase 3: zoom hacia el logo y salida a negro
-    if (el.fade) el.fade.style.opacity = sm(range(p, .93, 1)).toFixed(3);
+    if (el.fade) el.fade.style.opacity = sm(range(p, .90, .97)).toFixed(3);
+    // ...y ya en negro se disuelve en transparente: el fondo de la página aparece sin línea divisoria
+    if (pin) pin.style.opacity = (1 - sm(range(p, .96, 1))).toFixed(3);
     dots.forEach(([d, k]) => { d.style.transform = `translate3d(0,${(-p * k * 140).toFixed(1)}px,0)`; });
 
     if (R) {
