@@ -128,14 +128,14 @@ let storyVis = true, bridgeVis = false, running = false, started = 0, mx = 0, my
 const q = s => pin && pin.querySelector(s);
 const el = pin ? { top: q('.sb-top'), h1: q('.sb-h1'), l1: q('.sb-l1'), l2: q('.sb-l2'), sub: q('.sb-sub'), ctas: q('.sb-ctas'), scroll: q('.sb-scroll'),
     scrim: q('.sb-scrim'), fade: q('.sb-fade'), fb: q('.sb-fallback') } : {};
-const put = (e, o, y = 0, x = 0) => { if (!e) return; e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(${x}px,${y}px,0)`; };
+const put = (e, o, y = 0, x = 0) => { if (!e) return; e.style.opacity = o.toFixed(3); e.style.visibility = o < .01 ? 'hidden' : ''; e.style.transform = `translate3d(${x}px,${y}px,0)`; };
 
 function drawStory(now) {
     const pl = document.querySelector('.preloader');
     if (!started && (!pl || pl.classList.contains('done'))) started = now;
     const intro = k => started ? ease(range((now - started) / 1000, k * .12, k * .12 + 1.1)) : 0;
     const target = progress(story);
-    P += (target - P) * (reduced ? 1 : .14);
+    P += (target - P) * (reduced ? 1 : .09);
     const p = P, vh = innerHeight;
 
     // Fase 1: titular y texto de apoyo (se van al empezar a bajar)
@@ -144,7 +144,7 @@ function drawStory(now) {
     put(el.l1, intro(1) * (1 - out), -out * vh * .1 + (1 - intro(1)) * 30);
     put(el.l2, intro(2) * (1 - out), -out * vh * .14 + (1 - intro(2)) * 30);
     put(el.sub, intro(3) * (1 - out), -out * 40 + (1 - intro(3)) * 20);
-    const ctaShow = Math.max(1 - sm(range(p, .08, .2)), sm(range(p, .84, .92)) * (1 - sm(range(p, .86, 1))));
+    const ctaShow = 1 - sm(range(p, .08, .2));
     put(el.ctas, intro(4) * ctaShow, (1 - intro(4)) * 20);
     put(el.scroll, intro(5) * (1 - range(p, .02, .1)));
 
@@ -159,7 +159,7 @@ function drawStory(now) {
     // Fase 3: zoom hacia el logo y salida a negro
     if (el.fade) el.fade.style.opacity = 0;
     // ...y ya en negro se disuelve en transparente: el fondo de la página aparece sin línea divisoria
-    if (pin) pin.style.opacity = (1 - sm(range(p, .96, 1))).toFixed(3);
+    if (pin) pin.style.opacity = (1 - sm(range(p, .86, 1))).toFixed(3);
     dots.forEach(([d, k]) => { d.style.transform = `translate3d(0,${(-p * k * 140).toFixed(1)}px,0)`; });
 
     if (R) {
