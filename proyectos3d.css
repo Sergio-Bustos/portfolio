@@ -342,3 +342,28 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     .p3d-info .project-card .project-type { font-size: 1.15rem; }
     .p3d-info .project-card .card-body::before { font-size: .7rem !important; }
 }
+
+/* ============================================================
+   CORRECCIONES
+   ============================================================ */
+/* Número del proyecto: siempre "01…10", fijo (sin contador, sin hover/transform que lo mueva) */
+.project-card .card-body::before,
+.project-card:hover .card-body::before {
+    content: attr(data-num) !important;
+    counter-increment: none !important;
+    position: static !important;
+    display: block !important;
+    width: auto; align-self: flex-start; margin: 0 0 .6rem !important; padding: 0;
+    text-align: left; white-space: nowrap;
+    font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0;
+    transform: none !important; transition: none !important; rotate: none !important; scale: none !important; translate: none !important;
+    opacity: 1 !important; z-index: auto;
+}
+/* Categoría idéntica en todos los proyectos */
+.project-card .project-type {
+    font: italic 400 1.45rem/1.2 'Instrument Serif', serif !important;
+    letter-spacing: 0 !important; text-transform: none !important;
+    color: #f472b6 !important; -webkit-text-fill-color: #f472b6;
+    margin: 0 0 .6rem !important; order: 0;
+}
+@media (max-width: 767px) { .project-card .project-type { font-size: 1.15rem !important; } }
