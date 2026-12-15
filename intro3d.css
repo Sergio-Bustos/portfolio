@@ -103,3 +103,10 @@ body .contact-section::before, body .contact-section::after { display: none; }
 /* El título no choca con el número del proyecto (ej. "ID" junto a "05") */
 .project-card h5 { padding-right: 6.5rem; }
 @media (max-width: 767px) { .project-card h5 { padding-right: 4.8rem; } }
+
+/* Título del inicio visible (cada línea se anima por separado) */
+.sb-h1 { opacity: 1; top: max(8.4rem, 15vh); }
+.sb-h1 > span { opacity: 0; }
+@media (max-width: 767px) { .sb-h1 { top: max(7.4rem, 13vh); } }
+/* Alto dinámico: sin corte recto cuando el navegador esconde la barra */
+.sb-pin, .sb-bridge-pin { height: 100dvh; }
