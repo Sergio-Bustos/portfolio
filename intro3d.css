@@ -1,5 +1,5 @@
 /* ============================================================
-   INTRO CINEMATOGRÁFICA — Tú lo sueñas, Sergio lo hace
+   INTRO CINEMATOGRÁFICA — Tú lo sueñas, SB lo hace
    · Hero fijado por scroll con el logo SB en 3D (lógica en intro3d.js)
    · Puente Habilidades → Proyectos con luces de colores
    · Halo de color detrás de cada proyecto
@@ -81,3 +81,25 @@
 
 /* El preloader nuevo no usa el fondo ni los estilos del anterior (styles.css) */
 .preloader::before { content: none; }
+
+/* ---------- ESTILO UNIFICADO: el mismo fondo del hero en toda la página, sin líneas ---------- */
+body .bg-fx { background:
+    radial-gradient(ellipse 80% 40% at 50% 92%, rgba(139, 92, 246, .24), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 86% 18%, rgba(34, 211, 238, .13), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 10% 32%, rgba(244, 114, 182, .13), transparent 70%), #05060b; }
+body .bg-fx .aurora, body .bg-fx .bg-grid,
+body .sb-bg { display: none; }
+body .sb-story, body .sb-bridge { background: none; }
+.section-bg { background: none; }
+.marquee { border-block: 0 !important; background: none; }
+footer { border: 0 !important; background: none !important; }
+body .contact-section { background: none; margin-inline: 0; border-radius: 0; overflow: visible; }
+body .contact-section::before, body .contact-section::after { display: none; }
+/* Halos de los proyectos: se desvanecen arriba y abajo */
+.p3d-pin::before, .p3d-pin::after {
+    -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+    mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
+
+/* El título no choca con el número del proyecto (ej. "ID" junto a "05") */
+.project-card h5 { padding-right: 6.5rem; }
+@media (max-width: 767px) { .project-card h5 { padding-right: 4.8rem; } }
