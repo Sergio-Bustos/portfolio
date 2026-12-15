@@ -1,5 +1,5 @@
 /* ============================================================
-   INTRO 3D — "Tú lo sueñas. Sergio lo hace."
+   INTRO 3D — "Tú lo sueñas. SB lo hace."
    · Logo SB extruido en Three.js (Space Grotesk Bold) controlado por el scroll
    · Texto que se enciende palabra por palabra y zoom final hacia el logo
    · Puente Habilidades → Proyectos (luces de colores + títulos)
@@ -105,7 +105,7 @@ async function init3D() {
         const l3 = new THREE.PointLight(0x8b5cf6, 110, 0, 2); l3.position.set(0, -3.5, 4); scene.add(l3);
 
         const camera = new THREE.PerspectiveCamera(32, 1, .05, 80);
-        R = { renderer, scene, camera, logo, mS, mB, l1, l2, l3, w: 0, h: 0 };
+        R = { renderer, scene, camera, logo, total, mS, mB, l1, l2, l3, w: 0, h: 0 };
         resize();
         story.classList.add('is-3d');
         kick();
@@ -144,7 +144,7 @@ function drawStory(now) {
     put(el.l1, intro(1) * (1 - out), -out * vh * .1 + (1 - intro(1)) * 30);
     put(el.l2, intro(2) * (1 - out), -out * vh * .14 + (1 - intro(2)) * 30);
     put(el.sub, intro(3) * (1 - out), -out * 40 + (1 - intro(3)) * 20);
-    const ctaShow = Math.max(1 - sm(range(p, .08, .2)), sm(range(p, .84, .92)) * (1 - sm(range(p, .96, 1))));
+    const ctaShow = Math.max(1 - sm(range(p, .08, .2)), sm(range(p, .84, .92)) * (1 - sm(range(p, .86, 1))));
     put(el.ctas, intro(4) * ctaShow, (1 - intro(4)) * 20);
     put(el.scroll, intro(5) * (1 - range(p, .02, .1)));
 
@@ -157,7 +157,7 @@ function drawStory(now) {
     if (el.scrim) el.scrim.style.opacity = (sIn * sOut).toFixed(3);
 
     // Fase 3: zoom hacia el logo y salida a negro
-    if (el.fade) el.fade.style.opacity = sm(range(p, .90, .97)).toFixed(3);
+    if (el.fade) el.fade.style.opacity = 0;
     // ...y ya en negro se disuelve en transparente: el fondo de la página aparece sin línea divisoria
     if (pin) pin.style.opacity = (1 - sm(range(p, .96, 1))).toFixed(3);
     dots.forEach(([d, k]) => { d.style.transform = `translate3d(0,${(-p * k * 140).toFixed(1)}px,0)`; });
@@ -168,8 +168,10 @@ function drawStory(now) {
         const pop = intro(0);
         const spin = -.5 + .9 * sm(range(p, 0, .32)) - .5 * sm(range(p, .32, .72)) + .2 * Math.sin(now / 2600);
         R.logo.rotation.set(.12 * sm(range(p, 0, .3)) - my * .1, spin + mx * .22, 0);
-        R.logo.position.y = Math.sin(now / 1800) * .06 - .1 * sm(range(p, 0, .3));
-        R.logo.scale.setScalar(lerp(.86, 1, pop));
+        // Responsive: en pantallas angostas el logo se encoge para caber completo (ancho visible a 8.6 de distancia)
+        const fit = Math.min(1, (4.93 * R.camera.aspect * .82) / R.total);
+        R.logo.position.y = Math.sin(now / 1800) * .06 - .1 * sm(range(p, 0, .3)) + (R.camera.aspect < .8 ? .2 : 0);
+        R.logo.scale.setScalar(lerp(.86, 1, pop) * fit);
         R.mS.rotation.y = .12 * Math.sin(p * 6); R.mB.rotation.y = -.1 * Math.sin(p * 6);
         const dive = ease(range(p, .6, .96));
         R.camera.position.set(lerp(0, -.6, dive), lerp(0, .2, dive), lerp(lerp(8.6, 7.4, sm(range(p, 0, .3))), 1.1, dive));
