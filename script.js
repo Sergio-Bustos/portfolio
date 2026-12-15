@@ -414,3 +414,20 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
         }, { passive: true });
     }
 })();
+
+/* ── Scroll suave y más pausado (Lenis) ───────────────────────────── */
+(function () {
+    if (!document.getElementById('inicio') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js';
+    s.onload = function () {
+        document.documentElement.style.scrollBehavior = 'auto';
+        var lenis = new window.Lenis({
+            lerp: .09, wheelMultiplier: .8, anchors: true,
+            syncTouch: true, syncTouchLerp: .08, touchMultiplier: .9,
+            prevent: function (n) { return n.tagName === 'TEXTAREA'; }
+        });
+        requestAnimationFrame(function raf(t) { lenis.raf(t); requestAnimationFrame(raf); });
+    };
+    document.head.appendChild(s);
+})();
