@@ -1,0 +1,17 @@
+/* ============================================================
+   FONDO UNIFICADO — el mismo del index, para las demás páginas
+   (certificados). Siempre oscuro, sin cuadrícula ni aurora antigua,
+   con las luces de colores desenfocadas (.sb-dot, creadas por script.js).
+   ============================================================ */
+html, body { background-color: #05060b; }
+body .bg-fx { background:
+    radial-gradient(ellipse 80% 40% at 50% 92%, rgba(139, 92, 246, .24), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 86% 18%, rgba(34, 211, 238, .13), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 10% 32%, rgba(244, 114, 182, .13), transparent 70%), #05060b; }
+body .bg-fx .aurora, body .bg-fx .bg-grid { display: none; }
+.sb-dot { position: absolute; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, var(--c) 0, transparent 68%); opacity: var(--o, .4); will-change: transform; }
+.aurora i, .bg-grid, .bg-grid::before { animation: none !important; }
+.cursor-ring, .cursor-dot, .cursor-glow, .spark, .ripple { display: none !important; }
+footer { border: 0 !important; background: none !important; }
+.section-bg { background: none; }
