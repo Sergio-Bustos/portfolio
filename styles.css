@@ -58,31 +58,6 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
-body.light-mode {
-    --bg: #f2f5fc;
-    --bg2: #e8edf8;
-    --text: #0b1020;
-    --text2: #55607f;
-
-    --accent: #0891b2;
-    --accent2: #7c3aed;
-    --accent3: #d97706;
-    --pink: #db2777;
-    --ok: #059669;
-
-    --glass: linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .6));
-    --glass-flat: rgba(255, 255, 255, .7);
-    --border: rgba(15, 23, 60, .09);
-    --border-strong: rgba(15, 23, 60, .2);
-    --nav-bg: rgba(255, 255, 255, .7);
-    --band: rgba(124, 58, 237, .05);
-    --glow: rgba(8, 145, 178, .3);
-    --glow2: rgba(124, 58, 237, .28);
-
-    --shadow-sm: 0 4px 18px rgba(30, 41, 90, .08);
-    --shadow-md: 0 14px 44px rgba(30, 41, 90, .13);
-    --shadow-lg: 0 30px 80px rgba(30, 41, 90, .2);
-}
 
 
 /* ============================================================
@@ -176,8 +151,6 @@ section, footer, .marquee { position: relative; z-index: 1; }
 .aurora i:nth-child(2) { background: var(--accent2); top: 8%;  right: -20%; animation: drift2 28s ease-in-out infinite; }
 .aurora i:nth-child(3) { background: var(--pink);    bottom: -30%; left: 22%; opacity: .2; animation: drift3 32s ease-in-out infinite; }
 
-body.light-mode .aurora i { opacity: .2; }
-body.light-mode .aurora i:nth-child(3) { opacity: .12; }
 
 .bg-grid {
     position: absolute;
@@ -214,7 +187,6 @@ body.light-mode .aurora i:nth-child(3) { opacity: .12; }
     will-change: transform;
 }
 .cursor-glow.on { opacity: .22; }
-body.light-mode .cursor-glow.on { opacity: .28; }
 
 .cursor-ring {
     position: fixed;
@@ -433,12 +405,10 @@ body:not(.has-preloader) .preloader { display: none; }
 .theme-toggle:hover { transform: rotate(90deg) scale(1.12); box-shadow: 0 0 22px var(--glow); }
 .theme-toggle:focus { outline: none; box-shadow: 0 0 0 3px var(--glow); }
 .theme-toggle.spin .theme-icon { animation: iconSpin .7s var(--spring); }
-body.light-mode .theme-toggle { color: var(--accent2) !important; }
 
 .navbar-toggler { padding: .4rem .6rem; }
 .navbar-toggler:focus { box-shadow: 0 0 0 3px var(--glow); }
 .navbar-toggler-icon { filter: invert(1); }
-body.light-mode .navbar-toggler-icon { filter: none; }
 
 @media (max-width: 991.98px) {
     .navbar { border-radius: 26px; }
@@ -1031,7 +1001,6 @@ body:not(.has-preloader) .hero-title .hl .char { animation-delay: calc(var(--ci)
 }
 .card:hover::before { opacity: .22; }
 .card:hover::after { opacity: 1; }
-body.light-mode .card:hover::before { opacity: .3; }
 .card-body { position: relative; z-index: 1; }
 
 .card-hover {
@@ -1611,3 +1580,7 @@ body::after { display: none; }
 
 /* Sin capas permanentes por cada tarjeta */
 .card-hover { will-change: auto; }
+
+/* Solo modo oscuro: el botón de tema queda oculto (idiomas.js y musica.js lo usan como referencia de posición) */
+:root { color-scheme: dark; }
+.theme-toggle { display: none !important; }
