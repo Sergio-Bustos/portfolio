@@ -320,3 +320,25 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     -webkit-mask-composite: source-in;
             mask-composite: intersect;
 }
+
+/* Sin iconos PC/zoom/celular, barra de avance ni mouse */
+.p3d-steps, .p3d-hint { display: none !important; }
+
+/* Información del proyecto sin tarjeta: texto directo sobre el fondo */
+.project-card, .project-card:hover, .p3d-info .card {
+    background: none !important; border: 0 !important; box-shadow: none !important; transform: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.project-card::before, .project-card::after { display: none !important; }
+.project-card .card-body { padding-inline: 0 !important; font-family: 'Instrument Sans', sans-serif; text-shadow: 0 1px 14px rgba(5, 6, 11, .8); }
+.project-card .card-body::before { position: static !important; display: block; font: 500 .75rem/1 var(--font-mono) !important;
+    letter-spacing: .2em; color: #8d93a8 !important; -webkit-text-fill-color: #8d93a8; -webkit-text-stroke: 0 !important; margin-bottom: .6rem; }
+.project-card h5, .p3d-info .project-card h5 { font-family: 'Anton', sans-serif; font-weight: 400 !important; font-size: clamp(2.1rem, 4.6vw, 4.2rem);
+    line-height: 1.04; letter-spacing: 0; padding-right: 0; color: #f2efe8; }
+.project-card .project-type { font: italic 400 1.45rem/1.2 'Instrument Serif', serif; letter-spacing: 0; text-transform: none;
+    background: none; border: 0; padding: 0; color: #f472b6 !important; }
+.project-card .card-body > p[style] { color: #aab0c6; }
+@media (max-width: 767px) {
+    .p3d-info .project-card h5 { font-size: 1.8rem; }
+    .p3d-info .project-card .project-type { font-size: 1.15rem; }
+    .p3d-info .project-card .card-body::before { font-size: .7rem !important; }
+}
