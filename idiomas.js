@@ -106,6 +106,7 @@
         DICT = window.PB_DICT || {};
         Object.keys(DICT).forEach(function (k) { if (!has(REV, DICT[k])) REV[DICT[k]] = k; });
         apply();
+        document.dispatchEvent(new CustomEvent('pb-lang', { detail: api.lang }));
         setTimeout(apply, 2600);   // por si algún efecto de entrada reescribió textos
     };
     document.head.appendChild(s);
