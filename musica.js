@@ -145,6 +145,7 @@
     }
 
     function stop() {
+        try { sessionStorage.setItem('pb-music-off', '1'); } catch (e) {}
         var t = curPos();            // posición exacta donde se detuvo
         wanted = false; paint(false);
         put(false, t);               // queda guardada para cuando se vuelva a encender
@@ -202,6 +203,21 @@
         if (s && s.on) { wanted = true; paint(true); resumeSynced(600); }
         else { wanted = false; paint(false); if (audio) try { audio.pause(); } catch (er) {} }
     });
+
+    // Arranque con el primer toque, clic o scroll (si el navegador no lo permite aún, se reintenta en el siguiente)
+    var autoEvs = ['scroll', 'wheel', 'pointerup', 'touchend', 'click', 'keydown'], trying = false;
+    function autoStart(ev) {
+        var off = false; try { off = sessionStorage.getItem('pb-music-off') === '1'; } catch (e) {}
+        if (!audio || wanted || off) { if (wanted || off) unhook(); return; }
+        if (trying || (ev.target && ev.target.nodeType === 1 && btn.contains(ev.target))) return;
+        trying = true;
+        var r = audio.play();
+        if (!r || !r.then) return;
+        r.then(function () { trying = false; unhook(); wanted = true; audio.muted = false; paint(true); fade(VOL, 1400); write(); })
+         .catch(function () { trying = false; });
+    }
+    function unhook() { autoEvs.forEach(function (e) { window.removeEventListener(e, autoStart, true); }); }
+    autoEvs.forEach(function (e) { window.addEventListener(e, autoStart, { capture: true, passive: true }); });
 
     // Inicialización: si estaba activa (y hay una página del sitio abierta hace poco) continúa; si no, en silencio
     var saved = read();
