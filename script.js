@@ -37,6 +37,15 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
                    '';
     body.prepend(fx);
 
+    // Luces desenfocadas como las del hero, fijas detrás de todas las secciones
+    const cols = ['#8b5cf6', '#22d3ee', '#f472b6', '#8b5cf6', '#ffffff'];
+    for (let i = 0; i < 18; i++) {
+        const d = document.createElement('i'), s = 8 + (i * 13) % 24;
+        d.className = 'sb-dot';
+        d.style.cssText = `left:${(i * 61 + 7) % 97}%;top:${(i * 37 + 11) % 93}%;width:${s}px;height:${s}px;--c:${cols[i % 5]};--o:${.18 + (i % 4) * .1}`;
+        fx.appendChild(d);
+    }
+
     const progressBar = document.createElement('div');
     progressBar.className = 'scroll-progress';
     body.prepend(progressBar);
@@ -50,46 +59,8 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
 
     // ── 3. Tema oscuro/claro con transición circular ────────────────────
 
-    const themeToggle = $('#themeToggle');
-    const themeIcon = $('#themeIcon');
-
-    function paintThemeIcon() {
-        if (!themeIcon) return;
-        const light = body.classList.contains('light-mode');
-        themeIcon.classList.toggle('bi-moon-fill', light);
-        themeIcon.classList.toggle('bi-sun-fill', !light);
-    }
-
-    function setTheme(light) {
-        body.classList.toggle('light-mode', light);
-        try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) { /* sin storage */ }
-        paintThemeIcon();
-        net.readColors();
-    }
-
-    try { if (localStorage.getItem('theme') === 'light') body.classList.add('light-mode'); } catch (e) { /* sin storage */ }
-    paintThemeIcon();
-    net.readColors();
-
-    if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            const next = !body.classList.contains('light-mode');
-            themeToggle.classList.remove('spin'); void themeToggle.offsetWidth; themeToggle.classList.add('spin');
-            if (!document.startViewTransition || reduced) { setTheme(next); return; }
-            const r = themeToggle.getBoundingClientRect();
-            const x = r.left + r.width / 2, y = r.top + r.height / 2;
-            const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-            root.classList.add('switching');
-            const vt = document.startViewTransition(() => setTheme(next));
-            vt.ready.then(() => {
-                root.animate(
-                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
-                    { duration: 900, easing: 'cubic-bezier(.77,0,.18,1)', pseudoElement: '::view-transition-new(root)' }
-                );
-            }).catch(() => {});
-            vt.finished.finally(() => root.classList.remove('switching'));
-        });
-    }
+    // Sitio solo en modo oscuro: se borra la preferencia clara guardada en visitas anteriores
+    try { localStorage.removeItem('theme'); } catch (e) { /* sin storage */ }
 
 
     // ── 4. Preloader ────────────────────────────────────────────────────
