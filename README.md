@@ -88,9 +88,9 @@ Este es mi sitio web personal como desarrollador de software. Presenta mi perfil
  
 ```
 portfolio/
+├── index.html                        # Página principal (raíz)
 ├── frontend/
 │   ├── html/
-│   │   ├── index.html                # Página principal
 │   │   └── certificado*.html         # Páginas de certificados
 │   ├── css/                          # Hojas de estilos
 │   └── js/                           # Scripts y traducciones
@@ -102,8 +102,9 @@ portfolio/
 └── .vscode/
 ```
 
-Las páginas HTML están en `frontend/html`; las rutas relativas de estas páginas
-apuntan a `frontend/css`, `frontend/js`, `images`, `docs` y `resources`.
+La página principal `index.html` permanece en la raíz. Las páginas de certificados
+están en `frontend/html`; los estilos y scripts se guardan en `frontend/css` y
+`frontend/js`, respectivamente.
  
 ---
  
@@ -113,15 +114,15 @@ No requiere instalación ni servidor. Solo abre el archivo directamente en tu na
  
 ```bash
 # Opción 1 — Abrir directamente
-# Abre frontend/html/index.html en el navegador
+# Abre index.html en el navegador
  
 # Opción 2 — Servidor local con VS Code
-# Abre frontend/html/index.html con Live Server
+# Abre index.html con Live Server
  
 # Opción 3 — Servidor local con Python
 # Ejecuta desde la raíz del proyecto
 python -m http.server 8000
-# Luego abre: http://localhost:8000/frontend/html/
+# Luego abre: http://localhost:8000/
 ```
  
 ---

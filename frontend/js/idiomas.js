@@ -101,7 +101,7 @@
     mark();
     var isHome = !!document.getElementById('inicio');
     var s = document.createElement('script');
-    s.src = isHome ? '../js/traduccion-inicio.js' : '../js/traduccion-certificados.js';
+    s.src = new URL(isHome ? 'traduccion-inicio.js' : 'traduccion-certificados.js', document.currentScript.src);
     s.onload = function () {
         DICT = window.PB_DICT || {};
         Object.keys(DICT).forEach(function (k) { if (!has(REV, DICT[k])) REV[DICT[k]] = k; });

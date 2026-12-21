@@ -12,6 +12,7 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
 
     const root = document.documentElement;
     const body = document.body;
+    const scriptUrl = document.currentScript.src;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -21,11 +22,11 @@ try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent 
 
     // Música de fondo en las demás páginas (en la principal ya se carga desde el HTML)
     if (!document.querySelector('script[src$="musica.js"]')) {
-        const m = document.createElement('script'); m.src = '../js/musica.js'; document.head.appendChild(m);
+        const m = document.createElement('script'); m.src = new URL('musica.js', scriptUrl); document.head.appendChild(m);
     }
 
     // Idioma ES / EN (botón en la barra + traducción de la página)
-    { const l = document.createElement('script'); l.src = '../js/idiomas.js'; document.head.appendChild(l); }
+    { const l = document.createElement('script'); l.src = new URL('idiomas.js', scriptUrl); document.head.appendChild(l); }
 
 
     // ── 1. Capas de fondo (aurora + cuadrícula, estáticas) ─────
