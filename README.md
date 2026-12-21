@@ -88,41 +88,22 @@ Este es mi sitio web personal como desarrollador de software. Presenta mi perfil
  
 ```
 portfolio/
-├── index.html                        # Página principal
-├── styles.css                        # Hoja de estilos principal (variables, temas, componentes)
-├── script.js                         # Lógica JS (tema, scroll reveal, nav activo, progreso)
-├── skills-float.css                  # Animación flotante de los íconos de habilidades
-├── README.md
-├── certificadodeflask.html
-├── certificadohtmlcss.html
-├── certificadoingles.html
-├── certificadomarcapersonal.html
-├── certificadopoo.html
-├── certificadopython.html
-├── certificadoscrum.html
-├── certificadotecnico.html
+├── frontend/
+│   ├── html/
+│   │   ├── index.html                # Página principal
+│   │   └── certificado*.html         # Páginas de certificados
+│   ├── css/                          # Hojas de estilos
+│   └── js/                           # Scripts y traducciones
+├── resources/                        # Audio y video (MP4, M4A, etc.)
+├── images/                           # Imágenes e íconos
 ├── docs/
-│   ├── CERTIFICADO DE FLASK.pdf
-│   ├── CERTIFICADO DE HTML Y CSS.pdf
-│   ├── CERTIFICADO DE INGLES.pdf
-│   ├── CERTIFICADO DE MARCA PERSONAL.pdf
-│   ├── CERTIFICADO DE SCRUM.pdf
-│   ├── CERTIFICADO DE VARIABLES Y ESTRUCTURAS.pdf
-│   │── CERTIFICADO DE HACKING ÉTICO.pdf
-│   └── CERTIFICADO-DE-POO.pdf
-└── images/
-    ├── favicon.ico
-    ├── vscode.png
-    ├── certificadoflask.jfif
-    ├── certificadohtmlcss.jfif
-    ├── certificadoingles.png
-    ├── certificadomarcapersonal.png
-    ├── certificadopoo.png
-    ├── certificadopython.png
-    ├── certificadoscrum.png
-    ├── certificadohackingético.jpg
-    └── certificadotecnico.png
+│   └── ...                           # Certificados y CV en PDF
+├── README.md
+└── .vscode/
 ```
+
+Las páginas HTML están en `frontend/html`; las rutas relativas de estas páginas
+apuntan a `frontend/css`, `frontend/js`, `images`, `docs` y `resources`.
  
 ---
  
@@ -131,15 +112,16 @@ portfolio/
 No requiere instalación ni servidor. Solo abre el archivo directamente en tu navegador:
  
 ```bash
-# Opción 1 — Abrir directo
-Doble clic en index.html
+# Opción 1 — Abrir directamente
+# Abre frontend/html/index.html en el navegador
  
 # Opción 2 — Servidor local con VS Code
-# Instala la extensión Live Server y haz clic en "Go Live"
+# Abre frontend/html/index.html con Live Server
  
 # Opción 3 — Servidor local con Python
+# Ejecuta desde la raíz del proyecto
 python -m http.server 8000
-# Luego abre: http://localhost:8000
+# Luego abre: http://localhost:8000/frontend/html/
 ```
  
 ---

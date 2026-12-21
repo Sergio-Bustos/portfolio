@@ -14,7 +14,7 @@
 
     // ── Botón de la barra (si la página no lo trae, se crea) ───────────
     if (!document.querySelector('link[href$="musica.css"]')) {
-        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'musica.css'; document.head.appendChild(l);
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/musica.css'; document.head.appendChild(l);
     }
     var btn = document.getElementById('musicToggle');
     if (!btn) {
@@ -57,7 +57,7 @@
     try {
         audio = new Audio(); audio.loop = true; audio.preload = 'auto'; audio.volume = 0;
         var exts = ['m4a', 'mp4', 'mp3', 'ogg', 'wav'], i = 0;
-        var next = function () { if (i < exts.length) { audio.src = 'song.' + exts[i++]; audio.load(); } };
+        var next = function () { if (i < exts.length) { audio.src = '../../resources/song.' + exts[i++]; audio.load(); } };
         audio.addEventListener('error', next); next();
     } catch (e) { audio = null; }
 
