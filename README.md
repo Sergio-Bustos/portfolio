@@ -144,7 +144,6 @@ python -m http.server 8000
 ## 👤 Autor
  
 **Sergio Andrés Bustos Mondragón** — Desarrollador Frontend  
-Líder funcional del proyecto [NoteFlow](https://github.com/Sergio-Bustos/NoteFlow) · SENA 2025
  
 ---
  
