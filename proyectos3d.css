@@ -360,3 +360,13 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     margin: 0 0 .6rem !important; order: 0;
 }
 @media (max-width: 767px) { .project-card .project-type { font-size: 1.15rem !important; } }
+
+/* Botones de la tarjeta de proyecto: mismo tamaño compacto en todos (sin saltos de línea ni estirarse) */
+.p3d-info .project-card .card-body > .d-flex.gap-2 { flex-wrap: wrap; align-items: center; }
+.p3d-info .project-card .btn.btn-sm {
+    white-space: nowrap; line-height: 1.2; padding: .5rem 1.1rem; font-size: .82rem;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+@media (max-width: 767px) {
+    .p3d-info .project-card .btn.btn-sm { padding: .45rem .95rem; font-size: .78rem; }
+}
