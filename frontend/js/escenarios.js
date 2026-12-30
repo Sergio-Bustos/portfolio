@@ -35,7 +35,7 @@ function table(g) {
   add(g, box(6.2, .18, 3.5), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }), .2, -.093, .2);
 }
 function wall(g, t) {
-  const m = add(g, new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
+  const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
   m.castShadow = false;
 }
 const panel = c => tex(1024, 512, (x, w, h) => { x.fillStyle = c; x.beginPath(); x.roundRect(0, 0, w, h, 48); x.fill(); });
@@ -80,23 +80,14 @@ function tree(g, x, z, s) {
   [[0, 1, .3], [-.22, .75, .2], [.23, .8, .22]].forEach(([a, b, r], i) => add(t, ball(r), i ? '#58a832' : '#6cc23c', a, b).scale.y = .7);
 }
 function climate(g) {
-  const geo = new THREE.SphereGeometry(.95, 64, 48), p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / .95 * .48, .5 + p.getY(i) / .95 * .48);
-  const map = new THREE.TextureLoader().load('images/escenas/tierra.webp', () => dispatchEvent(new Event('escena-lista')));
-  map.colorSpace = THREE.SRGBColorSpace;
-  add(g, geo, new THREE.MeshStandardMaterial({ map, roughness: .65 }), 1.2, 1.75, -1.9);
-  [[-2.5, -.9, 1.2], [-2.35, .5, .8], [2.45, -.9, 1.3], [2.6, .7, .8], [1.55, -1.25, .9], [-1.9, -1.45, 1.1]].forEach(a => tree(g, ...a));
+  [[-2.7, -1.05, 1.3], [-2.65, 1.15, .65], [2.8, -1.05, 1.3], [2.75, 1.15, .65]].forEach(a => tree(g, ...a));
+}
+function money(g, x0, z0) {
+  const bill = tex(256, 128, x => { x.fillStyle = '#9fcf9a'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#2f6b3a'; x.lineWidth = 8; x.strokeRect(10, 10, 236, 108); words(x, [['$ 50.000', 128, 82, '48px Anton', '#2f6b3a']]); });
+  [0, 1, 2, 3].forEach(i => print(g, .65, .32, bill, x0 + i * .14, .016 + i * .006, z0, FLAT, i * .18 - .2));
 }
 function parking(g) {
-  wall(g, panel('#eeeae2'));
-  print(g, 1.5, 1.05, tex(600, 420, x => {
-    x.fillStyle = '#6f4a2f'; x.fillRect(0, 0, 600, 420); x.fillStyle = '#e8d9bd'; x.fillRect(28, 28, 544, 364);
-    x.fillStyle = '#9c5b36'; x.beginPath(); x.roundRect(90, 215, 420, 85, 35); x.fill(); x.beginPath(); x.moveTo(170, 220); x.lineTo(230, 135); x.lineTo(370, 135); x.lineTo(445, 220); x.fill();
-    x.fillStyle = '#e8d9bd'; x.fillRect(240, 153, 55, 60); x.fillRect(310, 153, 55, 60);
-    x.fillStyle = '#3b2b20'; [180, 420].forEach(c => { x.beginPath(); x.arc(c, 300, 45, 0, 7); x.fill(); });
-  }), 1.75, 1.95, -2.35, 0);
-  const bill = tex(256, 128, x => { x.fillStyle = '#9fcf9a'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#2f6b3a'; x.lineWidth = 8; x.strokeRect(10, 10, 236, 108); words(x, [['$ 50.000', 128, 82, '48px Anton', '#2f6b3a']]); });
-  [0, 1, 2, 3].forEach(i => print(g, .65, .32, bill, -1.2 + i * .14, .01 + i * .006, 1.42, FLAT, i * .18 - .2));
+  moto(g, -2.6, .1); money(g, -1.2, 1.42);
   add(g, cyl(.27, .08), M('#c8ccd4', .25, .9), .8, .04, 1.4);
   print(g, .46, .46, tex(256, 256, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(128, 128, 120, 0, 7); x.fill(); words(x, [['00:42', 128, 150, '64px Anton', '#111']]); }), .8, .085, 1.4);
   add(g, cyl(.04, .09), '#c8ccd4', .8, .04, 1.09, PI / 2);
@@ -104,14 +95,16 @@ function parking(g) {
 function cards(g) {
   const card = tex(256, 400, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 400); x.fillStyle = '#39a900'; x.fillRect(0, 0, 256, 90); x.fillStyle = '#ccd'; x.fillRect(68, 115, 120, 140); words(x, [['SENA', 128, 66, '52px Anton', '#fff'], ['APRENDIZ', 128, 310, '36px Anton', '#222']]); x.fillStyle = '#222'; for (let i = 40; i < 216; i += 9) x.fillRect(i, 340, 3 + i % 4, 40); });
   [[-1.2, -.3], [-.75, .15], [-.3, -.1]].forEach(([x, r], i) => print(g, .34, .53, card, x, .01 + i * .004, 1.42, FLAT, r));
-  add(g, box(1, .5, .65), '#e8eaee', 2.05, .25, -.8); add(g, box(.85, .16, .5), '#2b2f36', 2.05, .57, -.85);
-  add(g, box(.65, .04, .06), '#111', 2.05, .2, -.47); print(g, .34, .5, card, 2.05, .23, -.28, FLAT);
-  add(g, box(.12, .06, .02), '#39a900', 2.38, .4, -.465);
+  const s = new THREE.Group(); s.position.set(.55, 0, 1.45); s.scale.setScalar(.75); g.add(s);
+  add(s, box(1, .5, .65), '#e8eaee', 0, .25, 0); add(s, box(.85, .16, .5), '#2b2f36', 0, .57, -.05);
+  add(s, box(.65, .04, .06), '#111', 0, .2, .33); print(s, .34, .4, card, 0, .23, .5);
+  add(s, box(.12, .06, .02), '#39a900', .33, .4, .335);
 }
 function goals(g) {
-  wall(g, panel('#f1efea'));
-  print(g, 3.6, 1, tex(1440, 400, x => { x.fillStyle = '#6d727b'; x.fillRect(0, 0, 1440, 400); words(x, [['METAS DE ESTE AÑO', 720, 250, '150px Anton', '#fff']]); }), .4, 2.3, -2.35, 0);
-  print(g, .8, 1, tex(320, 400, x => { x.fillStyle = '#8b5cf6'; x.fillRect(0, 0, 320, 400); words(x, ['Metas', 'de este', 'año'].map((s, i) => [s, 160, 130 + i * 90, '700 80px Caveat', '#fff'])); }), 2.05, .012, -.7, FLAT, -.2);
+  print(g, .62, .72, tex(320, 380, x => { x.fillStyle = '#f9a8d4'; x.fillRect(0, 0, 320, 380); words(x, [['METAS /', 160, 170, '76px Anton', '#3b1230'], ['GOALS', 160, 270, '76px Anton', '#3b1230']]); }), .75, .016, 1.45, FLAT, -.15);
+  const cup = M('#f4f1ea', .3);
+  add(g, cyl(.22, .02), cup, 1.55, .012, 1.4); add(g, cyl(.15, .28, .12), cup, 1.55, .16, 1.4);
+  add(g, cyl(.13, .01), '#4a2a18', 1.55, .302, 1.4); add(g, tor(.08, .022), cup, 1.72, .17, 1.4);
   pencil(g, -.5, 1.45, .1, '#22b8cf');
   const geo = new THREE.IcosahedronGeometry(.17, 1), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 91 + p.getY(i) * 57 + p.getZ(i) * 33) * .22; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
@@ -119,36 +112,52 @@ function goals(g) {
   const paper = new THREE.MeshStandardMaterial({ color: '#eee', flatShading: true });
   [[-2.35, .2], [-2.45, .9], [-2.2, -.5]].forEach(([x, z]) => add(g, geo, paper, x, .16, z, x, z));
 }
-function food(g, moto, title) {
-  print(g, 4.4, 1.1, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, title.map((s, i) => [s, 800, title.length > 1 ? 160 + i * 170 : 260, `${title.length > 1 ? 120 : 210}px Pacifico`, i ? '#ffd58a' : '#cdfbff'])); }), .2, 2.35, -2.35, 0);
+function spoon(g, x, z, ry) {
+  const s = new THREE.Group(), m = M('#cfd3da', .25, .9); s.position.set(x, .035, z); s.rotation.y = ry; g.add(s);
+  add(s, ball(.1), m, 0, 0, -.25).scale.set(1, .28, 1.45);
+  add(s, cyl(.022, .5, .03), m, 0, 0, .1, PI / 2);
+}
+function moto(g, x, z) {
+  const s = new THREE.Group(); s.position.set(x, 0, z); s.scale.setScalar(.72); g.add(s);
+  [-.38, .38].forEach(a => add(s, tor(.2, .07), '#15151b', a, .27));
+  add(s, box(.65, .22, .22), '#ff3d71', 0, .42); add(s, box(.38, .09, .2), '#222', -.12, .58);
+  add(s, cyl(.035, .65), '#ccd', .36, .58, 0, 0, 0, .35); add(s, cyl(.025, .4), '#222', .24, .9, 0, PI / 2);
+  add(s, box(.34, .3, .32), '#ffb81c', -.45, .76);
+}
+function tamal(g, x, z) {
+  add(g, cyl(.42, .025), '#2f7d32', x, .013, z).scale.set(1.25, 1, .85);
+  add(g, ball(.27), '#f0c45a', x, .06, z).scale.set(1.25, .4, .85);
+  [['#8a4b2a', -.12, -.04], ['#8a4b2a', .11, .07], ['#f57c20', .02, -.1], ['#f57c20', -.08, .1]].forEach(([c, a, b]) => add(g, box(.11, .07, .09), c, x + a, .17, z + b, 0, a * 9));
+  [[.14, -.07], [-.01, .03], [.2, .02], [-.18, .04]].forEach(([a, b]) => add(g, ball(.035), '#5cb338', x + a, .18, z + b));
+}
+function food(g, isNam, title) {
+  if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
   add(g, cyl(3, .16, 3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .6;
-  const husk = new THREE.MeshStandardMaterial({ roughness: .7, map: tex(256, 256, x => { x.fillStyle = '#e9b23c'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c98a22'; for (let i = 0; i < 256; i += 11) x.fillRect(i, 0, 3, 256); }) });
-  add(g, cyl(.55, .3), '#6d4bd1', 2.05, .15, -.85);
-  [[1.85, -.95], [2.25, -.75]].forEach(([x, z]) => { add(g, ball(.3), husk, x, .48, z, 0, .4).scale.set(1.25, .6, .8); add(g, tor(.2, .03), '#f2d28b', x, .48, z, 0, .4 + PI / 2).scale.set(1.15, .9, 1); });
-  [-.2, .2].forEach((r, i) => { const x = -.5 + i * .5; add(g, cyl(.025, .7), M('#cfd3da', .25, .9), x, .03, 1.45, PI / 2, 0, r); add(g, ball(.12), M('#cfd3da', .25, .9), x + r * 1.8, .04, 1.05).scale.set(.8, .3, 1.1); });
+  tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45);
+  spoon(g, -.25, 1.42, .25); spoon(g, .25, 1.42, -.25);
+  if (isNam) return moto(g, -2.6, .1);
   const s = new THREE.Group(); s.position.set(-2.4, 0, .1); g.add(s);
-  if (moto) {
-    [-.38, .38].forEach(x => add(s, tor(.2, .07), '#15151b', x, .27));
-    add(s, box(.65, .22, .22), '#ff3d71', 0, .42); add(s, box(.38, .09, .2), '#222', -.12, .58);
-    add(s, cyl(.035, .65), '#ccd', .36, .58, 0, 0, 0, .35); add(s, cyl(.025, .4), '#222', .24, .9, 0, PI / 2);
-    add(s, box(.34, .3, .32), '#ffb81c', -.45, .76);
-  } else {
-    add(s, cyl(.25, .1), '#222', 0, .05); add(s, cyl(.06, .65), '#8a4a24', 0, .42);
-    add(s, cyl(.025, .35), '#ccd', 0, .9); add(s, box(.46, .55, .04), M('#cfd3da', .3, .8), 0, 1.33);
-    [-.12, 0, .12].forEach(x => add(s, box(.045, .35, .05), '#555', x, 1.34));
-  }
+  add(s, cyl(.25, .1), '#222', 0, .05); add(s, cyl(.06, .65), '#8a4a24', 0, .42);
+  add(s, cyl(.025, .35), '#ccd', 0, .9); add(s, box(.46, .55, .04), M('#cfd3da', .3, .8), 0, 1.33);
+  [-.12, 0, .12].forEach(a => add(s, box(.045, .35, .05), '#555', a, 1.34));
 }
 function bills(g) {
   const sheet = (lines) => tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, lines.map(([s, y, px]) => [s, 128, y, `${px}px Anton`, '#1d2b22'])); x.fillStyle = '#99a'; for (let y = 150; y < 260; y += 24) x.fillRect(30, y, 196, 4); });
   const a = sheet([['CONTRATO', 60, 42], ['-------------', 100, 30], ['$ 5.000.000', 305, 38]]), b = sheet([['$', 115, 110], ['TOTAL', 305, 38]]);
   [[-1.55, 1.4, .25, a], [-.85, 1.45, -.15, b], [-.1, 1.4, .1, a], [.65, 1.5, -.25, b], [1.85, -.7, .3, a], [2.35, -.9, -.2, b], [-2.45, .3, .15, a]].forEach(([x, z, r, t], i) => print(g, .5, .66, t, x, .008 + i * .002, z, FLAT, r));
+  money(g, 1.6, 1.35);
   sena(g);
 }
 function crayons(g) {
   const doodle = tex(300, 380, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 380); ['#e63946', '#3b82f6', '#22c55e', '#a855f7'].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 6; x.beginPath(); x.arc(80 + i * 45, 80 + i * 40, 30 + i * 6, 0, 7); x.stroke(); x.beginPath(); x.moveTo(20, 260 + i * 25); for (let k = 1; k < 9; k++) x.lineTo(20 + k * 32, 250 + i * 25 + (k % 2) * 35); x.stroke(); }); });
   [[-.9, 1.42, .2], [-.3, 1.45, -.2], [1.95, -.75, .3]].forEach(([x, z, r], i) => print(g, .55, .7, doodle, x, .008 + i * .003, z, FLAT, r));
   ['#e63946', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'].forEach((c, i) => { const x = .45 + i * .17; add(g, cyl(.05, .45), c, x, .05, 1.45, PI / 2, 0, i * .05 - .1); add(g, cyl(0, .11, .05), c, x + (i * .05 - .1) * .28, .05, 1.17, FLAT); });
-  ['#e8a33d', '#ec4899', '#22b8cf'].forEach((c, i) => pencil(g, -2.35, .1 + i * .22, .25 + i * .15, c));
+  ['#e8a33d', '#ec4899', '#22b8cf', '#22c55e', '#ef4444', '#8b5cf6'].forEach((c, i) => pencil(g, -2.8 + i * .13, .2, PI / 2 + (i % 2) * .08, c));
+  const regla = tex(512, 64, x => { x.fillStyle = '#f7d774'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#333'; for (let i = 8; i < 512; i += 16) x.fillRect(i, 0, 3, i % 80 === 8 ? 32 : 18); });
+  print(g, 1.1, .14, regla, -1.75, .016, 1.5, FLAT, .12); print(g, .9, .12, regla, 2.6, .016, .3, FLAT, 1.45);
+  const tri = new THREE.Shape([[0, 0], [.7, 0], [0, .5]].map(q => new THREE.Vector2(...q))), hole = new THREE.Path([[.1, .09], [.4, .09], [.1, .3]].map(q => new THREE.Vector2(...q)));
+  tri.holes.push(hole);
+  [['#38bdf8', -2.75, 1.35], ['#fb7185', 2.2, 1.35]].forEach(([c, x, z]) => add(g, new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .85, side: THREE.DoubleSide }), x, .02, z, FLAT));
 }
 const SETS = {
   'NoteFlow': g => { table(g); library(g); },
@@ -157,8 +166,8 @@ const SETS = {
   'Parking Center S.A.S': g => { table(g); parking(g); },
   'Carnetización Digital Institucional': g => { table(g); cards(g); sena(g); },
   'developer-os': g => { table(g); goals(g); },
-  'Herencia Culinaria': g => food(g, false, ['Herencia Culinaria', 'Culinary Heritage']),
-  'Ñam': g => food(g, true, ['Ñam']),
+  'Herencia Culinaria': g => food(g, false),
+  'Ñam': g => food(g, true),
   'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); },
   'Forma3DAI': g => { table(g); crayons(g); }
 };

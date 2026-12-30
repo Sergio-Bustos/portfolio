@@ -59,7 +59,8 @@ const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Ve
 // Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
 const KEYS = [
     { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 6.4, h: 3.5 },  // plano general
-    { p: 0.14, t: [-0.05, 0.80, -0.50], d: [0.02, 0.27, 1], w: 5.4, h: 3.1 },  // empieza el acercamiento
+    { p: 0.12, t: [-1.55, 0.25, 0.90], d: [-0.10, 0.55, 1], w: 2.9, h: 1.9 },  // objetos de la izquierda
+    { p: 0.25, t: [1.55, 0.25, 0.80], d: [0.12, 0.60, 1], w: 2.9, h: 1.9 },    // objetos de la derecha
     { p: 0.38, t: [LX, 1.04, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
     { p: 0.52, t: [LX + .05, 1.02, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
     { p: 0.66, t: [0.75, 0.95, 0.20], d: [0.30, 0.20, 1], w: 3.4, h: 2.2 },   // transición PC → celular
