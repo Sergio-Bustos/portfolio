@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import { showSet, fontsReady } from './escenarios.js';
+import { showSet, prebuild, fontsReady } from './escenarios.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -34,9 +34,9 @@ const isSmall = () => innerWidth < 992;
    La resolución es la MISMA en reposo y durante el scroll: nunca se baja la nitidez. */
 const QUALITY = {
     dprMin: 1.5,                         // nunca se renderiza por debajo de 2x (supermuestreo: bordes y texto más limpios)
-    dprMax: 2, dprMaxSmall: 2,        // resolución máxima del 3D (PC / celular)
+    dprMax: 1.75, dprMaxSmall: 1.75,        // resolución máxima del 3D (PC / celular)
     texMax: 4096, texMaxSmall: 2048,    // lado máximo de las capturas subidas a la GPU
-    sharpen: 0.55,                      // afinado de las capturas en pantalla (0 = sin afinado)
+    sharpen: 0.4,                      // afinado de las capturas en pantalla (0 = sin afinado)
     lodBias: -0.4                       // <0 = texturas más nítidas al reducirse
 };
 
@@ -58,8 +58,8 @@ const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Ve
 
 // Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
 const KEYS = [
-    { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 4.7, h: 2.7 },  // plano general
-    { p: 0.14, t: [-0.05, 0.80, -0.50], d: [0.02, 0.27, 1], w: 4.1, h: 2.5 },  // empieza el acercamiento
+    { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 6.4, h: 3.5 },  // plano general
+    { p: 0.14, t: [-0.05, 0.80, -0.50], d: [0.02, 0.27, 1], w: 5.4, h: 3.1 },  // empieza el acercamiento
     { p: 0.38, t: [LX, 1.04, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
     { p: 0.52, t: [LX + .05, 1.02, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
     { p: 0.66, t: [0.75, 0.95, 0.20], d: [0.30, 0.20, 1], w: 3.4, h: 2.2 },   // transición PC → celular
@@ -593,7 +593,7 @@ function sizeCanvas(p) {
         p.fadeX.addColorStop(0, 'rgba(0,0,0,0)'); p.fadeX.addColorStop(.09, '#000');
     }
     p.fadeY = p.ctx.createLinearGradient(0, H, 0, 0);
-    p.fadeY.addColorStop(0, 'rgba(0,0,0,0)'); p.fadeY.addColorStop(small ? .12 : .09, '#000');
+    p.fadeY.addColorStop(0, 'rgba(0,0,0,0)'); p.fadeY.addColorStop(small ? .04 : .06, '#000');
     p.dirty = true;
 }
 
@@ -726,6 +726,10 @@ function init() {
     const repintar = () => { projects.forEach(p => p.dirty = true); kick(); };
     addEventListener('escena-lista', repintar);
     fontsReady().then(repintar);
+    const idleRun = window.requestIdleCallback || (f => setTimeout(f, 200));
+    const cola = projects.map(p => p.el.dataset.title);
+    const armar = () => { const n = cola.shift(); if (!n) return; prebuild(E.s.scene, n); idleRun(armar); };
+    idleRun(armar);
 
     // Mientras la sección de proyectos está en pantalla se congela el fondo animado
     // (partículas, aurora, cuadrícula) para dejar toda la GPU al 3D

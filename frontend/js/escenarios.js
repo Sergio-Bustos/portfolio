@@ -32,15 +32,16 @@ function table(g) {
     x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 90; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = 1 + i % 3; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
   });
-  add(g, box(7.4, .18, 3.6), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }), .2, -.093, .2);
+  add(g, box(6.2, .18, 3.5), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }), .2, -.093, .2);
 }
 function wall(g, t) {
-  const m = add(g, new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial(t.isTexture ? { map: t } : { color: t }), .2, 1.6, -2.4);
+  const m = add(g, new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
   m.castShadow = false;
 }
+const panel = c => tex(1024, 512, (x, w, h) => { x.fillStyle = c; x.beginPath(); x.roundRect(0, 0, w, h, 48); x.fill(); });
 function library(g) {
   wall(g, tex(2048, 1024, (x, w, h) => {
-    x.fillStyle = '#1c0f09'; x.fillRect(0, 0, w, h);
+    x.beginPath(); x.roundRect(0, 0, w, h, 60); x.clip(); x.fillStyle = '#1c0f09'; x.fillRect(0, 0, w, h);
     const c = ['#7a2e2a', '#24496b', '#2f5d46', '#b08a45', '#4a3060', '#8a5a32'];
     for (let y = 0, n = 0; y < h; y += 128) {
       for (let px = 4; px < w; n++) { const bw = 16 + n * 7 % 22, bh = 80 + n * 13 % 36; x.fillStyle = c[n * 5 % 6]; x.fillRect(px, y + 120 - bh, bw, bh); x.fillStyle = '#d9b56a'; x.fillRect(px + 3, y + 136 - bh, bw - 6, 3); px += bw + 3; }
@@ -79,12 +80,15 @@ function tree(g, x, z, s) {
   [[0, 1, .3], [-.22, .75, .2], [.23, .8, .22]].forEach(([a, b, r], i) => add(t, ball(r), i ? '#58a832' : '#6cc23c', a, b).scale.y = .7);
 }
 function climate(g) {
-  wall(g, '#0b1d33');
-  add(g, new THREE.PlaneGeometry(2.1, 2.1), image('images/escenas/tierra.webp'), 1.2, 2, -2.3);
-  [[-2.7, -.9, 1.2], [-2.45, .5, .8], [2.7, -.9, 1.3], [2.85, .7, .8], [1.55, -1.25, .9], [-1.9, -1.45, 1.1]].forEach(a => tree(g, ...a));
+  const geo = new THREE.SphereGeometry(.95, 64, 48), p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / .95 * .48, .5 + p.getY(i) / .95 * .48);
+  const map = new THREE.TextureLoader().load('images/escenas/tierra.webp', () => dispatchEvent(new Event('escena-lista')));
+  map.colorSpace = THREE.SRGBColorSpace;
+  add(g, geo, new THREE.MeshStandardMaterial({ map, roughness: .65 }), 1.2, 1.75, -1.9);
+  [[-2.5, -.9, 1.2], [-2.35, .5, .8], [2.45, -.9, 1.3], [2.6, .7, .8], [1.55, -1.25, .9], [-1.9, -1.45, 1.1]].forEach(a => tree(g, ...a));
 }
 function parking(g) {
-  wall(g, '#eeeae2');
+  wall(g, panel('#eeeae2'));
   print(g, 1.5, 1.05, tex(600, 420, x => {
     x.fillStyle = '#6f4a2f'; x.fillRect(0, 0, 600, 420); x.fillStyle = '#e8d9bd'; x.fillRect(28, 28, 544, 364);
     x.fillStyle = '#9c5b36'; x.beginPath(); x.roundRect(90, 215, 420, 85, 35); x.fill(); x.beginPath(); x.moveTo(170, 220); x.lineTo(230, 135); x.lineTo(370, 135); x.lineTo(445, 220); x.fill();
@@ -105,7 +109,7 @@ function cards(g) {
   add(g, box(.12, .06, .02), '#39a900', 2.38, .4, -.465);
 }
 function goals(g) {
-  wall(g, '#f1efea');
+  wall(g, panel('#f1efea'));
   print(g, 3.6, 1, tex(1440, 400, x => { x.fillStyle = '#6d727b'; x.fillRect(0, 0, 1440, 400); words(x, [['METAS DE ESTE AÑO', 720, 250, '150px Anton', '#fff']]); }), .4, 2.3, -2.35, 0);
   print(g, .8, 1, tex(320, 400, x => { x.fillStyle = '#8b5cf6'; x.fillRect(0, 0, 320, 400); words(x, ['Metas', 'de este', 'año'].map((s, i) => [s, 160, 130 + i * 90, '700 80px Caveat', '#fff'])); }), 2.05, .012, -.7, FLAT, -.2);
   pencil(g, -.5, 1.45, .1, '#22b8cf');
@@ -116,9 +120,8 @@ function goals(g) {
   [[-2.35, .2], [-2.45, .9], [-2.2, -.5]].forEach(([x, z]) => add(g, geo, paper, x, .16, z, x, z));
 }
 function food(g, moto, title) {
-  wall(g, '#1d1452');
   print(g, 4.4, 1.1, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, title.map((s, i) => [s, 800, title.length > 1 ? 160 + i * 170 : 260, `${title.length > 1 ? 120 : 210}px Pacifico`, i ? '#ffd58a' : '#cdfbff'])); }), .2, 2.35, -2.35, 0);
-  add(g, cyl(3.4, .16, 3.4, 64), '#3b2a8c', .2, -.085, .2).scale.z = .6;
+  add(g, cyl(3, .16, 3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .6;
   const husk = new THREE.MeshStandardMaterial({ roughness: .7, map: tex(256, 256, x => { x.fillStyle = '#e9b23c'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c98a22'; for (let i = 0; i < 256; i += 11) x.fillRect(i, 0, 3, 256); }) });
   add(g, cyl(.55, .3), '#6d4bd1', 2.05, .15, -.85);
   [[1.85, -.95], [2.25, -.75]].forEach(([x, z]) => { add(g, ball(.3), husk, x, .48, z, 0, .4).scale.set(1.25, .6, .8); add(g, tor(.2, .03), '#f2d28b', x, .48, z, 0, .4 + PI / 2).scale.set(1.15, .9, 1); });
@@ -149,17 +152,21 @@ function crayons(g) {
 }
 const SETS = {
   'NoteFlow': g => { table(g); library(g); },
-  'CV Web': g => { table(g); wall(g, '#14101c'); notebook(g); },
+  'CV Web': g => { table(g); notebook(g); },
   'Cambio Climático': g => { table(g); climate(g); },
   'Parking Center S.A.S': g => { table(g); parking(g); },
-  'Carnetización Digital Institucional': g => { table(g); wall(g, '#0d2414'); cards(g); sena(g); },
+  'Carnetización Digital Institucional': g => { table(g); cards(g); sena(g); },
   'developer-os': g => { table(g); goals(g); },
   'Herencia Culinaria': g => food(g, false, ['Herencia Culinaria', 'Culinary Heritage']),
   'Ñam': g => food(g, true, ['Ñam']),
-  'Cuentas de cobro de contratistas SENA': g => { table(g); wall(g, '#10251c'); bills(g); },
-  'Forma3DAI': g => { table(g); wall(g, '#211230'); crayons(g); }
+  'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); },
+  'Forma3DAI': g => { table(g); crayons(g); }
 };
 const built = {};
+export function prebuild(scene, name) {
+  if (built[name] || !SETS[name]) return;
+  built[name] = new THREE.Group(); built[name].visible = false; SETS[name](built[name]); scene.add(built[name]);
+}
 export function showSet(scene, name) {
   let nuevo = false;
   if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); scene.add(built[name]); nuevo = true; }
