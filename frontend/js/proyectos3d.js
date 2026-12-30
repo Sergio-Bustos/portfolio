@@ -17,6 +17,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+import { showSet, fontsReady } from './escenarios.js';
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const range = (v, a, b) => clamp((v - a) / (b - a));
@@ -31,8 +33,8 @@ const isSmall = () => innerWidth < 992;
 /* Calidad / rendimiento (ajustable en un solo lugar)
    La resolución es la MISMA en reposo y durante el scroll: nunca se baja la nitidez. */
 const QUALITY = {
-    dprMin: 2,                          // nunca se renderiza por debajo de 2x (supermuestreo: bordes y texto más limpios)
-    dprMax: 2.5, dprMaxSmall: 3,        // resolución máxima del 3D (PC / celular)
+    dprMin: 1.5,                         // nunca se renderiza por debajo de 2x (supermuestreo: bordes y texto más limpios)
+    dprMax: 2, dprMaxSmall: 2,        // resolución máxima del 3D (PC / celular)
     texMax: 4096, texMaxSmall: 2048,    // lado máximo de las capturas subidas a la GPU
     sharpen: 0.55,                      // afinado de las capturas en pantalla (0 = sin afinado)
     lodBias: -0.4                       // <0 = texturas más nítidas al reducirse
@@ -435,6 +437,9 @@ function renderProject(p, theme, sc = 1) {
     // Orden estricto de capturas: 0 → PC inicial, 1 → PC durante el scroll, 2 → celular
     setShot(L, 'A', p.tex[0]); setShot(L, 'B', p.tex[1]); setShot(P, 'A', p.tex[2]);
 
+    if (showSet(E.s.scene, p.el.dataset.title)) E.r.compile(E.s.scene, E.camera);
+    glow.visible = ring.visible = false;
+
     const t = p.p, e = p.enter;
 
     // Entrada: el equipo aparece y la tapa se abre mientras la sección llega
@@ -659,7 +664,7 @@ function frame(now) {
     const ms = now - (frame.last || now);
     const dtf = Math.min(3, Math.max(.5, ms / 16.67)); frame.last = now;
     const theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
-    const k = reduced ? 1 : 1 - Math.pow(0.9, dtf);   // mismo suavizado a 60, 120 o 144 Hz
+    const k = reduced ? 1 : 1 - Math.pow(0.86, dtf);   // mismo suavizado a 60, 120 o 144 Hz
     let active = false;
     if (uploads.length) {
         try { E.r.initTexture(uploads.shift()); } catch (e) { }
@@ -671,7 +676,7 @@ function frame(now) {
         if (moving) {
             p.p = Math.abs(dp) > 1e-4 ? p.p + dp * k : p.tp;
             p.enter = Math.abs(de) > 1e-4 ? p.enter + de * k : p.te;
-            p.mx += dx * .08; p.my += dy * .08;
+            p.mx += dx * k; p.my += dy * k;
             active = true;
         }
         if (p.visible) {
@@ -718,6 +723,9 @@ function init() {
     projects.forEach(p => roInfo.observe(p.info));
 
     layout(true);
+    const repintar = () => { projects.forEach(p => p.dirty = true); kick(); };
+    addEventListener('escena-lista', repintar);
+    fontsReady().then(repintar);
 
     // Mientras la sección de proyectos está en pantalla se congela el fondo animado
     // (partículas, aurora, cuadrícula) para dejar toda la GPU al 3D
