@@ -370,3 +370,8 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
 @media (max-width: 767px) {
     .p3d-info .project-card .btn.btn-sm { padding: .45rem .95rem; font-size: .78rem; }
 }
+
+/* El 3D ocupa todo el ancho en celular/tablet */
+@media (max-width: 991.98px) {
+    .p3d:not(.p3d--static) .p3d-stage { width: 100vw; margin-left: calc(50% - 50vw); justify-self: start; }
+}
