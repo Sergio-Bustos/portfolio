@@ -279,7 +279,7 @@ function buildRig(small) {
     keyMesh.castShadow = false; keyMesh.receiveShadow = true;
     laptop.add(keyMesh);
 
-    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.008, 0.68, 2, .003), aluDark);
+    const pad = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.008, 0.68, 2, .003), new THREE.MeshStandardMaterial({ color: 0x08080a, metalness: .2, roughness: .28 }));
     pad.position.set(0, 0.092, 0.56); laptop.add(pad);
 
     const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 2.4, 20), alu);

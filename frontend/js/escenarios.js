@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const PI = Math.PI, FLAT = -PI / 2;
 const redraws = [];
 function tex(w, h, draw) {
@@ -12,27 +13,27 @@ export const fontsReady = () => Promise.all(['700 60px Caveat', '60px Anton', '6
 const mats = new Map();
 const M = (color, rough = .6, metal = 0) => {
   const k = [color, rough, metal].join();
-  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
+  if (!mats.has(k)) mats.set(k, new THREE.MeshPhysicalMaterial({ color, roughness: rough * .8, metalness: metal, clearcoat: .35, clearcoatRoughness: .3 }));
   return mats.get(k);
 };
 function add(g, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Mesh(geo, typeof mat === 'object' ? mat : M(mat));
   m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m;
 }
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (r, h, r2 = r, s = 24) => new THREE.CylinderGeometry(r, r2, h, s);
-const ball = r => new THREE.SphereGeometry(r, 24, 16);
+const box = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(.03, w * .3, h * .3, d * .3));
+const cyl = (r, h, r2 = r, s = 40) => new THREE.CylinderGeometry(r, r2, h, s);
+const ball = r => new THREE.SphereGeometry(r, 40, 28);
 const tor = (r, t) => new THREE.TorusGeometry(r, t, 10, 40);
 const print = (g, w, h, t, x, y, z, rx = FLAT, rz = 0) => add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .8 }), x, y, z, rx, 0, rz);
 const image = url => new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; dispatchEvent(new Event('escena-lista')); }), transparent: true, depthWrite: false });
 function words(x, list) { list.forEach(([s, px, py, font, color, rot = 0]) => { x.save(); x.translate(px, py); x.rotate(rot); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.fillText(s, 0, 0); x.restore(); }); }
 
 function table(g) {
-  const wood = tex(512, 256, (x, w, h) => {
+  const wood = tex(1024, 512, (x, w, h) => {
     x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = 1 + i % 3; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
+    for (let i = 0; i < 420; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = .5 + i % 4; x.globalAlpha = .35 + (i % 5) * .13; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
   });
-  add(g, box(6.2, .18, 3.5), new THREE.MeshStandardMaterial({ map: wood, roughness: .55 }), .2, -.093, .2);
+  add(g, box(6.2, .18, 3.5), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .2);
 }
 function wall(g, t) {
   const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
@@ -77,7 +78,13 @@ function notebook(g) {
 function tree(g, x, z, s) {
   const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
   add(t, cyl(.06, .7, .1), '#7a4a2c', 0, .35);
-  [[0, 1, .3], [-.22, .75, .2], [.23, .8, .22]].forEach(([a, b, r], i) => add(t, ball(r), i ? '#58a832' : '#6cc23c', a, b).scale.y = .7);
+  const hojas = new THREE.InstancedMesh(new THREE.SphereGeometry(.065, 8, 6), new THREE.MeshStandardMaterial({ roughness: .6 }), 420), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < 420; i++) {
+    const [cx, cy, r] = [[0, 1, .34], [-.22, .76, .23], [.23, .8, .25]][i % 3], a = i * 2.39996, v = 1 - 2 * ((i * .618) % 1), h = Math.sqrt(1 - v * v), d = r * (.75 + (i % 7) * .045);
+    o.position.set(cx + Math.cos(a) * h * d, cy + v * d * .75, Math.sin(a) * h * d); o.rotation.set(a, i, v); o.scale.set(1, .35, .7); o.updateMatrix();
+    hojas.setMatrixAt(i, o.matrix); hojas.setColorAt(i, c.setHSL(.27 + (i % 9) * .006, .6, .28 + (i % 11) * .022));
+  }
+  t.add(hojas);
 }
 function climate(g) {
   [[-2.7, -1.05, 1.3], [-2.65, 1.15, .65], [2.8, -1.05, 1.3], [2.75, 1.15, .65]].forEach(a => tree(g, ...a));
@@ -215,13 +222,24 @@ const SETS = {
   'Forma3DAI': g => { table(g); crayons(g); }
 };
 const built = {};
+let sombra;
+function contacto(set) {
+  sombra ||= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }) });
+  set.updateMatrixWorld(true);
+  const caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3(), lista = [];
+  set.children.forEach(o => {
+    caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
+    if (caja.min.y > -.01 && caja.min.y < .12 && t.y > .04 && t.x < 1.4 && t.z < 1.4) lista.push([c.x, c.z, t.x * 1.6, t.z * 1.6]);
+  });
+  lista.forEach(([x, z, w, d]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), sombra); m.position.set(x, .004, z); m.rotation.x = FLAT; set.add(m); });
+}
 export function prebuild(scene, name) {
   if (built[name] || !SETS[name]) return;
-  built[name] = new THREE.Group(); built[name].visible = false; SETS[name](built[name]); scene.add(built[name]);
+  built[name] = new THREE.Group(); built[name].visible = false; SETS[name](built[name]); contacto(built[name]); scene.add(built[name]);
 }
 export function showSet(scene, name) {
   let nuevo = false;
-  if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); scene.add(built[name]); nuevo = true; }
+  if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); contacto(built[name]); scene.add(built[name]); nuevo = true; }
   for (const k in built) built[k].visible = k === name;
   return nuevo;
 }
