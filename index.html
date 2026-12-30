@@ -5,6 +5,36 @@
 
 <head>
     <script>document.documentElement.classList.add('js')</script>
+    <!-- Volver donde estabas: si el navegador recarga esta pestaña (p. ej. el celular la cerró para ahorrar memoria),
+         se recupera la posición y no se repite la pantalla de carga -->
+    <style>.volviendo .preloader { display: none !important; }</style>
+    <script>
+    (function () {
+        var KEY = 'pb-scroll', y = 0, nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+        try { y = +sessionStorage.getItem(KEY) || 0; } catch (e) {}
+        var volver = y > 0 && (document.wasDiscarded || nav === 'reload' || nav === 'back_forward');
+        var listo = !volver;   // mientras no se restaure, no se sobrescribe la posición guardada
+        function guardar() { if (listo) try { sessionStorage.setItem(KEY, Math.round(window.scrollY)); } catch (e) {} }
+        window.addEventListener('scroll', guardar, { passive: true });
+        window.addEventListener('pagehide', guardar);
+        document.addEventListener('visibilitychange', guardar);
+        if (!volver) return;
+        document.documentElement.classList.add('volviendo');
+        history.scrollRestoration = 'manual';
+        var tocado = false;
+        ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+            window.addEventListener(ev, function () { tocado = true; listo = true; }, { once: true, passive: true });
+        });
+        function ir() { if (!tocado) window.scrollTo({ top: y, behavior: 'instant' }); }
+        document.addEventListener('DOMContentLoaded', ir);
+        window.addEventListener('load', function () {
+            ir();
+            // Las secciones 3D pueden cambiar de altura después de cargar: se ajusta un par de veces
+            setTimeout(ir, 300);
+            setTimeout(function () { ir(); listo = true; }, 1000);
+        });
+    })();
+    </script>
     <!-- HEAD: contiene metadatos, estilos y scripts que no se muestran directamente en la página -->
 
     <meta charset="UTF-8">
