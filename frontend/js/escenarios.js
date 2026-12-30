@@ -95,7 +95,7 @@ function parking(g) {
 function cards(g) {
   const card = tex(256, 400, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 400); x.fillStyle = '#39a900'; x.fillRect(0, 0, 256, 90); x.fillStyle = '#ccd'; x.fillRect(68, 115, 120, 140); words(x, [['SENA', 128, 66, '52px Anton', '#fff'], ['APRENDIZ', 128, 310, '36px Anton', '#222']]); x.fillStyle = '#222'; for (let i = 40; i < 216; i += 9) x.fillRect(i, 340, 3 + i % 4, 40); });
   [[-1.2, -.3], [-.75, .15], [-.3, -.1]].forEach(([x, r], i) => print(g, .34, .53, card, x, .01 + i * .004, 1.42, FLAT, r));
-  const s = new THREE.Group(); s.position.set(.55, 0, 1.45); s.scale.setScalar(.75); g.add(s);
+  const s = new THREE.Group(); s.position.set(-2.65, 0, .1); s.scale.setScalar(.75); g.add(s);
   add(s, box(1, .5, .65), '#e8eaee', 0, .25, 0); add(s, box(.85, .16, .5), '#2b2f36', 0, .57, -.05);
   add(s, box(.65, .04, .06), '#111', 0, .2, .33); print(s, .34, .4, card, 0, .23, .5);
   add(s, box(.12, .06, .02), '#39a900', .33, .4, .335);
@@ -112,10 +112,14 @@ function goals(g) {
   const paper = new THREE.MeshStandardMaterial({ color: '#eee', flatShading: true });
   [[-2.35, .2], [-2.45, .9], [-2.2, -.5]].forEach(([x, z]) => add(g, geo, paper, x, .16, z, x, z));
 }
-function spoon(g, x, z, ry) {
-  const s = new THREE.Group(), m = M('#cfd3da', .25, .9); s.position.set(x, .035, z); s.rotation.y = ry; g.add(s);
-  add(s, ball(.1), m, 0, 0, -.25).scale.set(1, .28, 1.45);
-  add(s, cyl(.022, .5, .03), m, 0, 0, .1, PI / 2);
+function cutlery(g, x, z) {
+  const m = M('#cfd3da', .25, .9);
+  [true, false].forEach(fork => {
+    const c = new THREE.Group(); c.position.set(x, fork ? .03 : .075, z); c.rotation.y = fork ? .3 : -.3; g.add(c);
+    add(c, box(.45, .035, .07), m, .2, 0, 0);
+    if (fork) { add(c, box(.14, .03, .17), m, -.08, 0, 0); [-.065, 0, .065].forEach(k => add(c, box(.22, .025, .03), m, -.26, 0, k)); }
+    else add(c, box(.42, .015, .11), m, -.23, 0, .015);
+  });
 }
 function moto(g, x, z) {
   const s = new THREE.Group(); s.position.set(x, 0, z); s.scale.setScalar(.72); g.add(s);
@@ -132,9 +136,9 @@ function tamal(g, x, z) {
 }
 function food(g, isNam, title) {
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
-  add(g, cyl(3, .16, 3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .6;
+  add(g, cyl(3.3, .16, 3.3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .75;
   tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45);
-  spoon(g, -.25, 1.42, .25); spoon(g, .25, 1.42, -.25);
+  cutlery(g, .02, 1.5);
   if (isNam) return moto(g, -2.6, .1);
   const s = new THREE.Group(); s.position.set(-2.4, 0, .1); g.add(s);
   add(s, cyl(.25, .1), '#222', 0, .05); add(s, cyl(.06, .65), '#8a4a24', 0, .42);
@@ -159,16 +163,55 @@ function crayons(g) {
   tri.holes.push(hole);
   [['#38bdf8', -2.75, 1.35], ['#fb7185', 2.2, 1.35]].forEach(([c, x, z]) => add(g, new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .85, side: THREE.DoubleSide }), x, .02, z, FLAT));
 }
+function cup(g, x, z, color = '#f4f1ea') {
+  add(g, cyl(.15, .28, .12), color, x, .14, z); add(g, cyl(.13, .01), '#4a2a18', x, .285, z); add(g, tor(.08, .022), color, x + .17, .15, z);
+}
+function study(g) {
+  [['#7a2e2a', 0], ['#24496b', .25], ['#b08a45', -.15]].forEach(([c, a], i) => add(g, box(.62, .11, .44), c, 2.7, .056 + i * .112, -.55, 0, a));
+  add(g, cyl(.24, .05), '#222', -2.6, .025, -.5); add(g, cyl(.025, 1.1), '#222', -2.6, .58, -.5);
+  add(g, cyl(.1, .26, .26), '#e8a33d', -2.45, 1.17, -.5, 0, 0, .6);
+  cup(g, -1.5, 1.45); pencil(g, 0, 1.5, .15);
+}
+function eco(g) {
+  add(g, cyl(.2, .42, .15), '#2563eb', .9, .21, 1.45); add(g, tor(.2, .025), '#1d4ed8', .9, .42, 1.45, FLAT);
+  add(g, cyl(.16, .22, .11), '#b4562f', -.15, .11, 1.5); [-.1, 0, .1].forEach(a => add(g, ball(.11), '#4ade80', -.15 + a, .3 - Math.abs(a), 1.5));
+  add(g, box(.75, .03, .48), '#1e3a8a', -1.35, .17, 1.45, .45); add(g, box(.05, .15, .05), '#999', -1.35, .075, 1.42);
+  add(g, cyl(.025, 1.3, .05), '#eee', 2.6, .65, -.1); [0, 1, 2].forEach(i => { const a = i * PI * 2 / 3; add(g, box(.08, .55, .02), '#fff', 2.6 - Math.sin(a) * .27, 1.3 + Math.cos(a) * .27, -.05, 0, 0, a); });
+}
+function parkingExtra(g) {
+  add(g, cyl(.035, 1), '#999', 2.65, .5, -.6);
+  print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), 2.65, 1.25, -.56, 0);
+  add(g, box(.55, .14, .28), '#dc2626', -.05, .13, 1.5); add(g, box(.3, .13, .26), '#fca5a5', -.07, .26, 1.5);
+  [-.18, .18].forEach(a => [-.14, .14].forEach(b => add(g, cyl(.07, .05), '#111', -.05 + a, .07, 1.5 + b, FLAT)));
+}
+function idExtra(g) {
+  add(g, box(.45, .28, .2), '#222', 1.25, .14, 1.45); add(g, cyl(.11, .12), '#555', 1.25, .15, 1.6, FLAT); add(g, box(.12, .07, .1), '#39a900', 1.15, .31, 1.45);
+  add(g, tor(.27, .022), '#39a900', 2.25, .025, 1.25, FLAT).scale.y = .6; add(g, box(.16, .02, .24), '#eee', 2.25, .02, 1.48);
+}
+function office(g) {
+  add(g, box(.5, .07, .7), '#2b2f36', -2.6, .035, -.7, 0, .2); add(g, box(.38, .02, .15), '#9fe8c0', -2.63, .08, -.91, 0, .2);
+  [0, 1, 2].forEach(i => [0, 1, 2].forEach(j => add(g, box(.08, .03, .08), '#e5e7eb', -2.71 + i * .13, .08, -.68 + j * .13)));
+  add(g, box(.3, .1, .2), '#7a4a2c', 2.65, .05, .6); add(g, cyl(.05, .22), '#7a4a2c', 2.65, .2, .6); add(g, ball(.09), '#7a4a2c', 2.65, .34, .6);
+}
+function pot(g) {
+  add(g, cyl(.34, .42, .28), '#a4452a', 2.45, .21, -.75); add(g, tor(.34, .03), '#7c2f1b', 2.45, .42, -.75, FLAT);
+  add(g, cyl(.31, .02), '#e8a33d', 2.45, .41, -.75);
+}
+function fastFood(g) {
+  add(g, cyl(.24, .42, .17), '#dc2626', 2.4, .21, -.7, 0, PI / 4);
+  for (let i = 0; i < 9; i++) add(g, box(.05, .35, .05), '#facc15', 2.27 + (i % 3) * .12, .5 + (i % 2) * .05, -.8 + Math.floor(i / 3) * .09, 0, 0, (i % 3 - 1) * .15);
+  add(g, cyl(.19, .55, .14), '#f4f1ea', 2.85, .275, 0); add(g, cyl(.015, .4), '#dc2626', 2.88, .7, 0, 0, 0, -.25);
+}
 const SETS = {
-  'NoteFlow': g => { table(g); library(g); },
-  'CV Web': g => { table(g); notebook(g); },
-  'Cambio Climático': g => { table(g); climate(g); },
-  'Parking Center S.A.S': g => { table(g); parking(g); },
-  'Carnetización Digital Institucional': g => { table(g); cards(g); sena(g); },
+  'NoteFlow': g => { table(g); library(g); study(g); },
+  'CV Web': g => { table(g); notebook(g); cup(g, -2.55, .3); },
+  'Cambio Climático': g => { table(g); climate(g); eco(g); },
+  'Parking Center S.A.S': g => { table(g); parking(g); parkingExtra(g); },
+  'Carnetización Digital Institucional': g => { table(g); cards(g); sena(g); idExtra(g); },
   'developer-os': g => { table(g); goals(g); },
-  'Herencia Culinaria': g => food(g, false),
-  'Ñam': g => food(g, true),
-  'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); },
+  'Herencia Culinaria': g => { food(g, false); pot(g); },
+  'Ñam': g => { food(g, true); fastFood(g); },
+  'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); office(g); },
   'Forma3DAI': g => { table(g); crayons(g); }
 };
 const built = {};

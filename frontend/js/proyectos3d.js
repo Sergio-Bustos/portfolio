@@ -444,9 +444,8 @@ function renderProject(p, theme, sc = 1) {
     const t = p.p, e = p.enter;
 
     // Entrada: el equipo aparece y la tapa se abre mientras la sección llega
-    const eo = ease(range(e, 0.05, 0.95));
-    rig.position.y = lerp(-0.22, 0, eo);
-    rig.rotation.y = lerp(-0.32, 0, eo);
+    rig.position.y = 0;
+    rig.rotation.y = 0;
     lidPivot.rotation.x = lerp(LID_CLOSED, LID_OPEN, ease(range(e, 0.15, 0.92)));
 
     // Pantalla del PC: captura 1 → (barrido) captura 2, que luego se desplaza;
