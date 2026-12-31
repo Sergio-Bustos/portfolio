@@ -34,7 +34,7 @@ const isSmall = () => innerWidth < 992;
    La resolución es la MISMA en reposo y durante el scroll: nunca se baja la nitidez. */
 const QUALITY = {
     dprMin: 1.5,                         // nunca se renderiza por debajo de 2x (supermuestreo: bordes y texto más limpios)
-    dprMax: 1.75, dprMaxSmall: 1.75,        // resolución máxima del 3D (PC / celular)
+    dprMax: 1.6, dprMaxSmall: 1.6,        // resolución máxima del 3D (PC / celular)
     texMax: 4096, texMaxSmall: 2048,    // lado máximo de las capturas subidas a la GPU
     sharpen: 0.4,                      // afinado de las capturas en pantalla (0 = sin afinado)
     lodBias: -0.4                       // <0 = texturas más nítidas al reducirse
@@ -400,7 +400,7 @@ function createEngine() {
     const s = buildRig(small);
     const pmrem = new THREE.PMREMGenerator(r);
     s.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.scene.environmentIntensity = .5;
+    s.scene.environmentIntensity = .75;
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
@@ -473,11 +473,17 @@ function renderProject(p, theme, sc = 1) {
     cam.aspect = p.w / p.h; cam.updateProjectionMatrix();
     let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1].p) i++;
     const a = KEYS[i], b = KEYS[i + 1], k = smooth(range(t, a.p, b.p));
-    const tgt = _v1.lerpVectors(a.t, b.t, k);
-    const dir = _v2.lerpVectors(a.d, b.d, k);
+    const n = KEYS.indexOf(a), antes = KEYS[n - 1] || a, despues = KEYS[n + 2] || b;
+    const u = b.p === a.p ? 0 : Math.min(1, Math.max(0, (t - a.p) / (b.p - a.p)));
+    const curva = (p0, p1, p2, p3) => p1 + .5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
+    const vec = (out, c) => out.fromArray([0, 1, 2].map(i => curva(...[antes, a, b, despues].map(q => q[c].isVector3 ? q[c].getComponent(i) : q[c][i]))));
+    const tgt = vec(_v1, 't');
+    const dir = vec(_v2, 'd');
+    const vivo = reduced ? 0 : performance.now() / 1000;   // respiración suave de la cámara
+    if (vivo) { dir.x += Math.sin(vivo * .55) * .035; dir.y += Math.sin(vivo * .8) * .012; }
     dir.x += p.mx * 0.07; dir.y += p.my * 0.045;
     dir.normalize();
-    const fw = lerp(a.w, b.w, k), fh = lerp(a.h, b.h, k);
+    const fw = curva(antes.w, a.w, b.w, despues.w), fh = curva(antes.h, a.h, b.h, despues.h);
     const tan = Math.tan(cam.fov * DEG / 2);
     const dist = Math.max(fh / 2 / tan, fw / 2 / (tan * cam.aspect));
     cam.position.copy(tgt).addScaledVector(dir, dist);
@@ -672,9 +678,13 @@ function frame(now) {
     }
     projects.forEach(p => {
         const dp = p.tp - p.p, de = p.te - p.enter, dx = p.tmx - p.mx, dy = p.tmy - p.my;
-        const moving = Math.abs(dp) > 1e-4 || Math.abs(de) > 1e-4 || Math.abs(dx) > 1e-3 || Math.abs(dy) > 1e-3;
+        const moving = Math.abs(p.vel || 0) > 1e-4 || Math.abs(dp) > 1e-4 || Math.abs(de) > 1e-4 || Math.abs(dx) > 1e-3 || Math.abs(dy) > 1e-3;
         if (moving) {
-            p.p = Math.abs(dp) > 1e-4 ? p.p + dp * k : p.tp;
+            if (reduced) p.p = p.tp;
+            else {
+                const dt = Math.min(50, ms || 16) / 1000, w = 7.5, d = p.p - p.tp, m = ((p.vel || 0) + w * d) * dt, ex = Math.exp(-w * dt);
+                p.vel = ((p.vel || 0) - w * m) * ex; p.p = p.tp + (d + m) * ex;
+            }
             p.enter = Math.abs(de) > 1e-4 ? p.enter + de * k : p.te;
             p.mx += dx * k; p.my += dy * k;
             active = true;
@@ -682,7 +692,8 @@ function frame(now) {
         if (p.visible) {
             sizeCanvas(p);
             const sc = 1;   // siempre resolución completa, también mientras se hace scroll
-            if (moving || p.dirty || p.theme !== theme || p.sc !== sc) {
+            if (!reduced) active = true;
+            if (!reduced || moving || p.dirty || p.theme !== theme || p.sc !== sc) {
                 p.dirty = false; p.theme = theme; p.sc = sc;
                 renderProject(p, theme, sc);
             }

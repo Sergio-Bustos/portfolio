@@ -6,12 +6,21 @@ const loader = new GLTFLoader(), cache = {};
 function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
   (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`)).then(gl => {
     const o = gl.scene.clone(), h = new THREE.Group(), caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3();
-    o.traverse(m => { if (!m.isMesh) return; m.castShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (m.material.map) m.material.map.anisotropy = 8; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
     ajuste?.(o);
     caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
     const k = size / Math.max(t.x, t.y, t.z);
     o.scale.multiplyScalar(k); o.position.set(-c.x * k, -caja.min.y * k, -c.z * k);
-    h.add(o); h.position.set(x, y, z > 1.2 ? z + .25 : z); h.rotation.y = ry; g.add(h);
+    h.add(o); h.position.set(x, y, z > 1.2 ? z + .25 : z); h.rotation.y = ry;
+    caja.setFromObject(h);
+    const [x0, x1] = g.userData.redonda ? [-2.7, 3.1] : [-2.85, 3.25], meter = (min, max, a, b) => min < a ? a - min : max > b ? b - max : 0;
+    h.position.x += meter(caja.min.x, caja.max.x, x0, x1); h.position.z += meter(caja.min.z, caja.max.z, -2.3, 2.38);
+    g.add(h);
+    if (y === 0 && name !== 'table') {
+      caja.setFromObject(h); caja.getSize(t); caja.getCenter(c);
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(t.x * 1.35, t.z * 1.35), sombraMat());
+      s.position.set(c.x, .004, c.z); s.rotation.x = -Math.PI / 2; g.add(s);
+    }
     dispatchEvent(new Event('escena-lista'));
   }).catch(e => console.warn('Modelo 3D', name, e)));
 }
@@ -48,7 +57,7 @@ function table(g) {
     x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = .5 + i % 4; x.globalAlpha = .35 + (i % 5) * .13; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
   });
-  add(g, box(6.2, .18, 4), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .45);
+  add(g, box(6.2, .18, 4.8), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .05);
 }
 function wall(g, t) {
   const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
@@ -117,14 +126,8 @@ function goals(g) {
   [[-2.35, .2], [-2.45, .9], [-2.2, -.5]].forEach(([x, z]) => add(g, geo, paper, x, .16, z, x, z));
 }
 function cutlery(g, x, z) {
-  model(g, 'forkandknife', x, z, .85, { tint: '#d5d9e0', ajuste: o => {
-    const partes = []; o.traverse(m => m.isMesh && partes.push(m));
-    partes.forEach((m, i) => {
-      m.geometry = m.geometry.clone(); m.geometry.center();
-      const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
-      m.position.set(0, i * (b.max.y - b.min.y), 0); m.rotation.set(0, (b.max.z - b.min.z > b.max.x - b.min.x ? Math.PI / 2 : 0) + (i ? -.35 : .35), 0);
-    });
-  } });
+  model(g, 'cub_a', x, z, .8, { ry: .4, tint: '#d5d9e0' });
+  model(g, 'cub_b', x, z, .8, { ry: -.4, y: .05, tint: '#d5d9e0' });
 }
 function moto(g, x, z) {
   model(g, 'motor_for_seal', x, z, 1.15, { ry: PI });
@@ -136,6 +139,7 @@ function tamal(g, x, z) {
   [[.14, -.07], [-.01, .03], [.2, .02], [-.18, .04]].forEach(([a, b]) => add(g, ball(.035), '#5cb338', x + a, .18, z + b));
 }
 function food(g, isNam, title) {
+  g.userData.redonda = true;
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
   add(g, cyl(3.3, .16, 3.3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .75;
   if (isNam) [-.5, .65].forEach(x => model(g, 'burger', x, 1.45, 1.05));
@@ -166,9 +170,9 @@ function cup(g, x, z) {
 }
 function study(g) {
   model(g, 'table', .2, -2.2, 6.2, { tint: '#7a4a2a' });
-  model(g, 'bookstavl', 2.75, -.55, .6, { ry: -.3 });
+  model(g, 'bookstavl', 2.7, -.6, .95, { ry: -.3 });
   model(g, 'lamp', -2.55, -.5, 1.35, { ry: .6, tint: '#e8a33d' });
-  model(g, 'book', .75, 1.5, 1.45);
+  model(g, 'book_a', .2, 1.45, .85); model(g, 'book_b', 1.3, 1.45, 1.2);
   cup(g, -1.5, 1.45); pencil(g, -.55, 1.6, .15);
 }
 function eco(g) {
@@ -180,11 +184,10 @@ function eco(g) {
 function parkingExtra(g) {
   add(g, cyl(.035, 1), '#999', -2.45, .5, -1.05);
   print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), -2.45, 1.25, -1.01, 0);
-  model(g, 'toycar', -.05, 1.5, .65);
   model(g, 'parking', -2.65, 1.2, .6); model(g, 'nissan', 2.75, .85, 1.6, { ry: -.45 });
 }
 function idExtra(g) {
-  model(g, 'camera', 1.25, 1.45, .55, { ry: -.4, tint: '#2b2f36' });
+  model(g, 'camera', 1.25, 1.45, .6, { ry: PI, tint: '#2b2f36' });
   model(g, 'id_card', 2.25, 1.35, .6, { ry: -.2 });
 }
 function office(g) {
@@ -213,8 +216,11 @@ const SETS = {
 };
 const built = {};
 let sombra;
+function sombraMat() {
+  return sombra ||= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }) });
+}
 function contacto(set) {
-  sombra ||= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(128, 128, x => { const g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }) });
+  sombraMat();
   set.updateMatrixWorld(true);
   const caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3(), lista = [];
   set.children.forEach(o => {
@@ -231,7 +237,7 @@ export function showSet(scene, name) {
   let nuevo = false;
   if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); built[name].children.forEach(o => { if (o.position.z > 1.2) o.position.z += .25; }); contacto(built[name]); scene.add(built[name]); nuevo = true; }
   for (const k in built) built[k].visible = k === name;
-  const cola = built[name]?.userData.cola;
-  if (cola?.length) cola.splice(0).forEach(cargar => cargar());
+  const orden = Object.keys(SETS), sig = orden[orden.indexOf(name) + 1];
+  [name, sig].forEach(n => built[n]?.userData.cola?.splice(0).forEach(cargar => cargar()));
   return nuevo;
 }
