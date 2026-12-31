@@ -3,10 +3,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader(), cache = {};
 // Modelo .glb: se escala a `size`, se apoya en la mesa y se descarga al mostrar su proyecto
-function model(g, name, x, z, size, { ry = 0, y = 0, tint } = {}) {
+function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
   (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`)).then(gl => {
     const o = gl.scene.clone(), h = new THREE.Group(), caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3();
     o.traverse(m => { if (!m.isMesh) return; m.castShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
+    ajuste?.(o);
     caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
     const k = size / Math.max(t.x, t.y, t.z);
     o.scale.multiplyScalar(k); o.position.set(-c.x * k, -caja.min.y * k, -c.z * k);
@@ -81,9 +82,7 @@ function notebook(g) {
   });
   add(g, box(1.55, .05, 1), '#1f3b4d', 1.95, .025, -.75, 0, -.3);
   const p = print(g, 1.48, .94, page, 1.95, .056, -.75); p.rotation.z = .3;
-  add(g, cyl(.2, .07), M('#b88a35', .3, .9), 1.05, .035, 1.4);
-  add(g, cyl(.17, .01), '#f2e9d0', 1.05, .075, 1.4);
-  add(g, box(.045, .01, .27), '#d4462f', 1.05, .085, 1.4, 0, .6);
+  model(g, 'old_compass_source', 1.05, 1.4, .6, { tint: '#c9a14a' });
   pencil(g, -.2, 1.45, .12);
 }
 function tree(g, x, z, s) {
@@ -118,13 +117,14 @@ function goals(g) {
   [[-2.35, .2], [-2.45, .9], [-2.2, -.5]].forEach(([x, z]) => add(g, geo, paper, x, .16, z, x, z));
 }
 function cutlery(g, x, z) {
-  const m = M('#cfd3da', .25, .9);
-  [true, false].forEach(fork => {
-    const c = new THREE.Group(); c.position.set(x, fork ? .03 : .075, z); c.rotation.y = fork ? .3 : -.3; g.add(c);
-    add(c, box(.45, .035, .07), m, .2, 0, 0);
-    if (fork) { add(c, box(.14, .03, .17), m, -.08, 0, 0); [-.065, 0, .065].forEach(k => add(c, box(.22, .025, .03), m, -.26, 0, k)); }
-    else add(c, box(.42, .015, .11), m, -.23, 0, .015);
-  });
+  model(g, 'forkandknife', x, z, .85, { tint: '#d5d9e0', ajuste: o => {
+    const partes = []; o.traverse(m => m.isMesh && partes.push(m));
+    partes.forEach((m, i) => {
+      m.geometry = m.geometry.clone(); m.geometry.center();
+      const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
+      m.position.set(0, i * (b.max.y - b.min.y), 0); m.rotation.set(0, (b.max.z - b.min.z > b.max.x - b.min.x ? Math.PI / 2 : 0) + (i ? -.35 : .35), 0);
+    });
+  } });
 }
 function moto(g, x, z) {
   model(g, 'motor_for_seal', x, z, 1.15, { ry: PI / 2 });
@@ -138,13 +138,11 @@ function tamal(g, x, z) {
 function food(g, isNam, title) {
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
   add(g, cyl(3.3, .16, 3.3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .75;
-  tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45);
+  if (isNam) [-1.25, 1.3].forEach(x => model(g, 'burger', x, 1.45, .65));
+  else { tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45); }
   cutlery(g, .02, 1.5);
   if (isNam) return moto(g, -2.6, .1);
-  const s = new THREE.Group(); s.position.set(-2.4, 0, .1); g.add(s);
-  add(s, cyl(.25, .1), '#222', 0, .05); add(s, cyl(.06, .65), '#8a4a24', 0, .42);
-  add(s, cyl(.025, .35), '#ccd', 0, .9); add(s, box(.46, .55, .04), M('#cfd3da', .3, .8), 0, 1.33);
-  [-.12, 0, .12].forEach(a => add(s, box(.045, .35, .05), '#555', a, 1.34));
+  model(g, 'spatula', -2.45, .5, 1.3, { ry: PI / 2 - .2 });
 }
 function bills(g) {
   const sheet = (lines) => tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, lines.map(([s, y, px]) => [s, 128, y, `${px}px Anton`, '#1d2b22'])); x.fillStyle = '#99a'; for (let y = 150; y < 260; y += 24) x.fillRect(30, y, 196, 4); });
@@ -156,7 +154,7 @@ function bills(g) {
 function crayons(g) {
   const doodle = tex(300, 380, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 380); ['#e63946', '#3b82f6', '#22c55e', '#a855f7'].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 6; x.beginPath(); x.arc(80 + i * 45, 80 + i * 40, 30 + i * 6, 0, 7); x.stroke(); x.beginPath(); x.moveTo(20, 260 + i * 25); for (let k = 1; k < 9; k++) x.lineTo(20 + k * 32, 250 + i * 25 + (k % 2) * 35); x.stroke(); }); });
   [[-.9, 1.42, .2], [-.3, 1.45, -.2], [1.95, -.75, .3]].forEach(([x, z, r], i) => print(g, .55, .7, doodle, x, .008 + i * .003, z, FLAT, r));
-  ['#e63946', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'].forEach((c, i) => { const x = .45 + i * .17; add(g, cyl(.05, .45), c, x, .05, 1.45, PI / 2, 0, i * .05 - .1); add(g, cyl(0, .11, .05), c, x + (i * .05 - .1) * .28, .05, 1.17, FLAT); });
+  ['#e63946', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'].forEach((c, i) => model(g, 'crayon', .45 + i * .17, 1.45, .55, { ry: PI / 2 + i * .05 - .1, tint: c }));
   ['#e8a33d', '#ec4899', '#22b8cf', '#22c55e', '#ef4444', '#8b5cf6'].forEach((c, i) => pencil(g, -2.8 + i * .13, .2, PI / 2 + (i % 2) * .08, c));
   const regla = tex(512, 64, x => { x.fillStyle = '#f7d774'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#333'; for (let i = 8; i < 512; i += 16) x.fillRect(i, 0, 3, i % 80 === 8 ? 32 : 18); });
   print(g, 1.1, .14, regla, -1.75, .016, 1.5, FLAT, .12); print(g, .9, .12, regla, 2.6, .016, .3, FLAT, 1.45);
@@ -175,10 +173,11 @@ function study(g) {
   cup(g, -1.5, 1.45); pencil(g, -.2, 1.5, .15);
 }
 function eco(g) {
-  add(g, cyl(.2, .42, .15), '#2563eb', .9, .21, 1.45); add(g, tor(.2, .025), '#1d4ed8', .9, .42, 1.45, FLAT);
-  add(g, cyl(.16, .22, .11), '#b4562f', -.15, .11, 1.5); [-.1, 0, .1].forEach(a => add(g, ball(.11), '#4ade80', -.15 + a, .3 - Math.abs(a), 1.5));
-  add(g, box(.75, .03, .48), '#1e3a8a', -1.35, .17, 1.45, .45); add(g, box(.05, .15, .05), '#999', -1.35, .075, 1.42);
-  add(g, cyl(.025, 1.3, .05), '#eee', 2.6, .65, -.1); [0, 1, 2].forEach(i => { const a = i * PI * 2 / 3; add(g, box(.08, .55, .02), '#fff', 2.6 - Math.sin(a) * .27, 1.3 + Math.cos(a) * .27, -.05, 0, 0, a); });
+  model(g, 'trash_bin', .9, 1.45, .48, { tint: '#2563eb' });
+  model(g, 'flower', -.2, 1.5, .5, { ajuste: o => { const caja = new THREE.Box3().setFromObject(o), medio = (caja.min.y + caja.max.y) / 2;
+    o.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone(); m.material.color.set(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).y > medio ? '#3fa34d' : '#b4562f'); }); } });
+  model(g, 'cartoon_lwopoly_solar_panel', -1.35, 1.45, .7, { ry: .3 });
+  model(g, 'windmill_tutorial', 2.55, -.15, 1.7, { ry: -.3 });
 }
 function parkingExtra(g) {
   add(g, cyl(.035, 1), '#999', 2.65, .5, -.6);
@@ -187,17 +186,15 @@ function parkingExtra(g) {
   model(g, 'parking', 2.85, .65, .6); model(g, 'nissan', 2.3, -1.05, 1.6, { ry: -.45 });
 }
 function idExtra(g) {
-  add(g, box(.45, .28, .2), '#222', 1.25, .14, 1.45); add(g, cyl(.11, .12), '#555', 1.25, .15, 1.6, FLAT); add(g, box(.12, .07, .1), '#39a900', 1.15, .31, 1.45);
+  model(g, 'camera', 1.25, 1.45, .55, { ry: -.4, tint: '#2b2f36' });
   model(g, 'id_card', 2.25, 1.35, .6, { ry: -.2 });
 }
 function office(g) {
-  add(g, box(.5, .07, .7), '#2b2f36', -2.6, .035, -.7, 0, .2); add(g, box(.38, .02, .15), '#9fe8c0', -2.63, .08, -.91, 0, .2);
-  [0, 1, 2].forEach(i => [0, 1, 2].forEach(j => add(g, box(.08, .03, .08), '#e5e7eb', -2.71 + i * .13, .08, -.68 + j * .13)));
+  model(g, 'calculator', -2.55, -.7, .7, { ry: .2 });
   add(g, box(.3, .1, .2), '#7a4a2c', 2.65, .05, .6); add(g, cyl(.05, .22), '#7a4a2c', 2.65, .2, .6); add(g, ball(.09), '#7a4a2c', 2.65, .34, .6);
 }
 function pot(g) {
-  add(g, cyl(.34, .42, .28), '#a4452a', 2.45, .21, -.75); add(g, tor(.34, .03), '#7c2f1b', 2.45, .42, -.75, FLAT);
-  add(g, cyl(.31, .02), '#e8a33d', 2.45, .41, -.75);
+  model(g, 'clay', 2.45, -.75, .75);
 }
 function fastFood(g) {
   add(g, cyl(.24, .42, .17), '#dc2626', 2.4, .21, -.7, 0, PI / 4);
