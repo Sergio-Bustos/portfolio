@@ -52,7 +52,12 @@ const print = (g, w, h, t, x, y, z, rx = FLAT, rz = 0) => add(g, new THREE.Plane
 const image = url => new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; dispatchEvent(new Event('escena-lista')); }), transparent: true, depthWrite: false });
 function words(x, list) { list.forEach(([s, px, py, font, color, rot = 0]) => { x.save(); x.translate(px, py); x.rotate(rot); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.fillText(s, 0, 0); x.restore(); }); }
 
+function patas(g, color, puntos) {
+  const p = new THREE.Group(); g.add(p);
+  puntos.forEach(([x, z]) => add(p, cyl(.13, 1.3, .09), color, x, -.82, z));
+}
 function table(g) {
+  patas(g, '#5a351d', [[-2.6, -2], [3, -2], [-2.6, 2.1], [3, 2.1]]);
   const wood = tex(1024, 512, (x, w, h) => {
     x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = .5 + i % 4; x.globalAlpha = .35 + (i % 5) * .13; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
@@ -140,12 +145,12 @@ function tamal(g, x, z) {
 }
 function food(g, isNam, title) {
   g.userData.redonda = true;
+  patas(g, isNam ? '#eadfa6' : '#cdb8a2', [[-1.9, -1.2], [2.3, -1.2], [-1.9, 1.6], [2.3, 1.6]]);
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
-  add(g, cyl(3.3, .16, 3.3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .75;
+  add(g, cyl(3.3, .16, 3.3, 64), isNam ? '#fdf3c4' : '#e6d5c3', .2, -.085, .2).scale.z = .75;
   if (isNam) [-.5, .65].forEach(x => model(g, 'burger', x, 1.45, 1.05));
   else { tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45); }
   cutlery(g, isNam ? -1.65 : .02, 1.5);
-  if (isNam) return moto(g, -2.6, .1);
   model(g, 'spatula', -2.45, .5, 1.3, { ry: PI / 2 - .2 });
 }
 function bills(g) {
@@ -172,7 +177,7 @@ function study(g) {
   model(g, 'bookstavl', 2.7, -.6, .95, { ry: -.3 });
   model(g, 'lamp', -2.55, -.5, 1.35, { ry: .6, tint: '#e8a33d' });
   model(g, 'book_a', .2, 1.45, .85); model(g, 'book_b', 1.3, 1.45, 1.2);
-  cup(g, -1.5, 1.45); pencil(g, -.55, 1.6, .15);
+  cup(g, -1.75, 1.45); pencil(g, -.85, 1.6, .15);
 }
 function eco(g) {
   model(g, 'flower', -2.45, .15, .65, { ajuste: o => { const caja = new THREE.Box3().setFromObject(o), medio = (caja.min.y + caja.max.y) / 2;
