@@ -85,15 +85,20 @@ function wall(g, t) {
   m.castShadow = false;
 }
 const panel = c => tex(1024, 512, (x, w, h) => { x.fillStyle = c; x.beginPath(); x.roundRect(0, 0, w, h, 48); x.fill(); });
+function lados(g, mapa) {
+  const f = new THREE.Group(); g.add(f);
+  [[-3, Math.PI / 2], [3.4, -Math.PI / 2]].forEach(([x, ry]) => add(f, new THREE.PlaneGeometry(2.9, 3.1), new THREE.MeshBasicMaterial({ map: mapa, transparent: true, color: '#c9c9c9' }), x, 1.45, -1, 0, ry));
+}
 function library(g) {
-  wall(g, tex(2048, 1024, (x, w, h) => {
+  const mapa = tex(2048, 1024, (x, w, h) => {
     x.beginPath(); x.roundRect(0, 0, w, h, 60); x.clip(); x.fillStyle = '#1c0f09'; x.fillRect(0, 0, w, h);
     const c = ['#7a2e2a', '#24496b', '#2f5d46', '#b08a45', '#4a3060', '#8a5a32'];
     for (let y = 0, n = 0; y < h; y += 128) {
       for (let px = 4; px < w; n++) { const bw = 16 + n * 7 % 22, bh = 80 + n * 13 % 36; x.fillStyle = c[n * 5 % 6]; x.fillRect(px, y + 120 - bh, bw, bh); x.fillStyle = '#d9b56a'; x.fillRect(px + 3, y + 136 - bh, bw - 6, 3); px += bw + 3; }
       x.fillStyle = '#5a351d'; x.fillRect(0, y + 120, w, 9);
     }
-  }));
+  });
+  wall(g, mapa); lados(g, mapa);
 }
 function pencil(g, x, z, ry, color = '#e8a33d') {
   model(g, 'pencil', x, z, .9, { ry, tint: color });
@@ -240,27 +245,29 @@ function charca(g) {
   islas.forEach(([x, z]) => add(f, cyl(.36, .2, .46, 11), roca, x, -.103, z));
   [[-1.9, 1.25, .34], [-.7, 1.62, .42], [.9, 1.6, .3], [2.15, .95, .34], [-2.3, -.2, .26], [2.4, -.35, .24]].forEach(([x, z, k]) => add(f, cyl(k, .006), mojada, x, .002, z).scale.z = .5);
   for (let i = 0; i < 22; i++) add(f, ball(.07 + (i % 4) * .035), roca, .05 + Math.cos(i * 1.7) * (2.6 + i % 3 * .12), -.17, .1 + Math.sin(i * 1.7) * (1.75 + i % 3 * .1)).scale.y = .55;
-  const orilla = i => { const a = Math.PI * (.7 + (i % 89) / 89 * 1.6), r = 3.3 + (i % 11) * .11; return [.2 + Math.cos(a) * r, -.19, Math.sin(a) * r * .68]; };
+  const orilla = i => { const a = Math.PI * (1.04 + (i % 89) / 89 * .92), r = 3.6 + (i % 11) * .11; return [.2 + Math.cos(a) * r, -.19, Math.sin(a) * r * .75]; };
   hierba(f, 420, orilla, 1.05);
   hierba(f, 90, i => { const [x, y, z] = orilla(i * 7); return [x * .97, y, z * .97]; }, 1.3, '#8a9a3c');
   for (let i = 0; i < 18; i++) { const [x, , z] = orilla(i * 5 + 2); add(f, cyl(.012, 1), '#5d7f33', x, .3, z); add(f, cyl(.038, .24), '#6b4220', x, .82, z); }
   hierba(f, 220, i => { const [x, z] = islas[i % 4]; return [x + Math.sin(i * 2.4) * .3, -.01, z + Math.cos(i * 1.7) * .3]; }, .34, '#6fbf45');
-  hierba(f, 200, i => { const a = Math.PI * (.85 + (i % 67) / 67 * 1.3); return [.05 + Math.cos(a) * 2.42, -.01, .1 + Math.sin(a) * 1.62]; }, .22, '#7ccb4c');
   for (let i = 0; i < 9; i++) add(f, cyl(.2, .012), '#3f8f3a', .2 + Math.cos(i * 2.3) * (3 + i % 2 * .5), -.17, Math.abs(Math.sin(i * 2.3)) * 2.1);
 }
 function muro(g, es, en) {
+  lados(g, muroTex('', ''));
   const f = new THREE.Group(); g.add(f);
-  const t = tex(2048, 1024, (x, w, h) => {
+  add(f, new THREE.PlaneGeometry(6.4, 3.1), new THREE.MeshBasicMaterial({ map: muroTex(es, en), transparent: true }), .2, 1.45, -2.45);
+}
+function muroTex(es, en) {
+  return tex(2048, 1024, (x, w, h) => {
     x.beginPath(); x.roundRect(0, 0, w, h, 50); x.clip(); x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
     const c = ['#7a2e2a', '#24496b', '#2f5d46', '#b08a45', '#4a3060', '#39a900'];
     for (let y = 0, n = 0; y < h; y += 128) for (let px = 8; px < w - 40; n++) {
-      if (px > 330 && px < 1500 && y < 512) { px = 1500; continue; }
+      if (es && px > 330 && px < 1500 && y < 512) { px = 1500; continue; }
       const bw = 18 + n * 7 % 22, bh = 80 + n * 13 % 36;
       x.fillStyle = c[n * 5 % 6]; x.fillRect(px, y + 120 - bh, bw, bh); x.fillStyle = '#e6cf9a'; x.fillRect(px + 3, y + 136 - bh, bw - 6, 4); x.fillStyle = '#4a2a16'; x.fillRect(px - 8, y + 120, bw + 11, 9); px += bw + 3;
     }
-    words(x, [[es, 915, 215, '130px Anton', '#fff1d0'], [en, 915, 390, '100px Anton', '#e8c58a']]);
+    if (es) words(x, [[es, 915, 215, '130px Anton', '#fff1d0'], [en, 915, 390, '100px Anton', '#e8c58a']]);
   });
-  add(f, new THREE.PlaneGeometry(6.2, 3.1), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.45, -2.45);
 }
 function podio(g) {
   const f = new THREE.Group(); g.add(f);
@@ -284,6 +291,8 @@ function campo(g) {
   });
   add(f, new THREE.CircleGeometry(4.6, 48), new THREE.MeshStandardMaterial({ map: pasto, transparent: true, roughness: 1 }), .2, suelo, -.2, FLAT).scale.y = .7;
   model(g, 'oak_tree', -3, -2.1, 3.8, { y: suelo, fondo: true }); model(g, 'oak_tree', 3.3, -2.1, 3.4, { y: suelo, fondo: true, ry: 2 });
+  [[-1.7, -2.7, 3.2], [-.4, -3, 3.7], [1, -2.8, 3.1], [2.2, -3, 3.6], [-3.4, -1, 3.3], [-3.5, .5, 2.6], [3.8, -1, 3.2], [3.9, .5, 2.6]]
+    .forEach(([x, z, t], i) => model(g, 'oak_tree', x, z, t, { y: suelo, fondo: true, ry: i * 1.7 }));
   hierba(f, 700, i => { const a = i * 2.39996, d = Math.sqrt((i * .618) % 1) * 3.7; return [.2 + Math.cos(a) * d, suelo, -.2 + Math.sin(a) * d * .68]; }, .32);
   hierba(f, 260, i => [.2 + Math.sin(i * 12.9) * 3.3, suelo, -1.9 - (i * .618) % 1 * .6], 1.1, '#5fa83f');
 }
@@ -291,6 +300,8 @@ function figuras(g) {
   const f = new THREE.Group(); g.add(f);
   [new THREE.IcosahedronGeometry(.42), new THREE.TorusKnotGeometry(.27, .09, 90, 12), box(.6, .6, .6), new THREE.ConeGeometry(.38, .8, 4), tor(.34, .13), new THREE.OctahedronGeometry(.45), ball(.36), new THREE.DodecahedronGeometry(.4), cyl(.25, .75), new THREE.TetrahedronGeometry(.5)]
     .forEach((geo, i) => add(f, geo, ['#8b5cf6', '#ec4899', '#22d3ee', '#f59e0b', '#34d399'][i % 5], -2.8 + i * .66, i % 2 ? 2.2 : 1.35, -2.7 - (i % 3) * .5, i * .7, i * 1.3, i * .4));
+  const formas = [new THREE.IcosahedronGeometry(.3), new THREE.TorusKnotGeometry(.2, .07, 80, 10), box(.42, .42, .42), new THREE.ConeGeometry(.27, .6, 5), tor(.25, .1), new THREE.OctahedronGeometry(.32)];
+  for (let i = 0; i < 16; i++) add(f, formas[i % 6], ['#8b5cf6', '#ec4899', '#22d3ee', '#f59e0b', '#34d399'][i % 5], (i % 2 ? 3.45 : -3.05) + Math.sin(i * 2.1) * .2, .35 + (i % 4) * .65, -2.3 + Math.floor(i / 2) * .36, i, i * 1.7, i * .6);
 }
 function letras(g, texto, y, alto) {
   const f = new THREE.Group(); g.add(f);
