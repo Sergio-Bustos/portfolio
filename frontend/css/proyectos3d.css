@@ -381,3 +381,12 @@ body.p3d-active .bg-grid::before { animation-play-state: paused; }
     .p3d:not(.p3d--static):nth-of-type(even) .p3d-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
     .p3d:not(.p3d--static):nth-of-type(even) .p3d-stage { order: -1; }
 }
+
+@media (min-width: 992px) {
+    .p3d:not(.p3d--static) .p3d-grid { gap: clamp(3rem, 5vw, 6rem); padding-left: clamp(1rem, 2.5vw, 2.5rem); padding-right: 0; }
+    .p3d:not(.p3d--static):nth-of-type(even) .p3d-grid { padding-left: 0; padding-right: clamp(1rem, 2.5vw, 2.5rem); }
+    .p3d:not(.p3d--static) .p3d-info { max-width: 620px; }
+}
+.ficha { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1rem; border-top: 1px solid rgba(255,255,255,.18); margin: .8rem 0; padding-top: .8rem; font-size: .9rem; }
+.ficha small { display: block; opacity: .55; }
+.p3d--compact .ficha, .p3d--tight .ficha { font-size: .74rem; gap: .3rem .8rem; margin: .4rem 0; padding-top: .4rem; }
