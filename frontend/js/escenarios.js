@@ -19,7 +19,7 @@ function fundir(escena) {
   return salida;
 }
 // Modelo .glb: se escala a `size`, se apoya en la mesa y se descarga al mostrar su proyecto
-function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
+function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste, fondo } = {}) {
   (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`).then(gl => ({ scene: fundir(gl.scene) }))).then(gl => {
     const o = gl.scene.clone(), h = new THREE.Group(), caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3();
     o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (m.material.map) m.material.map.anisotropy = 16; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
@@ -27,12 +27,12 @@ function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
     caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
     const k = size / Math.max(t.x, t.y, t.z);
     o.scale.multiplyScalar(k); o.position.set(-c.x * k, -caja.min.y * k, -c.z * k);
-    h.add(o); h.position.set(x, y, z > 1.2 ? z + .25 : z); h.rotation.y = ry;
+    h.add(o); h.position.set(x, y, z > 1.2 && !fondo ? z + .25 : z); h.rotation.y = ry;
     caja.setFromObject(h);
     const [x0, x1] = g.userData.redonda ? [-2.7, 3.1] : [-2.85, 3.25], meter = (min, max, a, b) => min < a ? a - min : max > b ? b - max : 0;
-    h.position.x += meter(caja.min.x, caja.max.x, x0, x1); h.position.z += meter(caja.min.z, caja.max.z, -2.3, 2.38);
+    if (!fondo) h.position.x += meter(caja.min.x, caja.max.x, x0, x1); if (!fondo) h.position.z += meter(caja.min.z, caja.max.z, -2.3, 2.38);
     g.add(h);
-    if (y === 0 && name !== 'table') {
+    if (y === 0 && !fondo) {
       caja.setFromObject(h); caja.getSize(t); caja.getCenter(c);
       const s = new THREE.Mesh(new THREE.PlaneGeometry(t.x * 1.35, t.z * 1.35), sombraMat());
       s.position.set(c.x, .004, c.z); s.rotation.x = -Math.PI / 2; g.add(s);
@@ -126,6 +126,7 @@ function money(g, x0, z0) {
 }
 function parking(g) {
   moto(g, -2.6, .1);
+  model(g, 'nissan', .2, -3.7, 6.2, { ry: PI / 2, y: -.15, fondo: true });
   model(g, 'stopwatch', .8, 1.4, .5);
 }
 function cards(g) {
@@ -203,7 +204,7 @@ function eco(g) {
 function parkingExtra(g) {
   add(g, cyl(.035, 1), '#999', -2.45, .5, -1.05);
   print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), -2.45, 1.25, -1.01, 0);
-  model(g, 'parking', -2.65, 1.2, .6); model(g, 'nissan', 2.75, .85, 1.6, { ry: -.45 });
+  model(g, 'parking', -2.65, 1.2, .6);
 }
 function idExtra(g) {
   model(g, 'camera', 1.25, 1.45, .6, { ry: PI, tint: '#2b2f36' });
@@ -221,17 +222,76 @@ function fastFood(g) {
   for (let i = 0; i < 9; i++) add(g, box(.05, .35, .05), '#facc15', 2.27 + (i % 3) * .12, .5 + (i % 2) * .05, -.8 + Math.floor(i / 3) * .09, 0, 0, (i % 3 - 1) * .15);
   add(g, cyl(.19, .55, .14), '#f4f1ea', 2.85, .275, 0); add(g, cyl(.015, .4), '#dc2626', 2.88, .7, 0, 0, 0, -.25);
 }
+function hierba(g, n, sitio, alto, color = '#4f9a3a') {
+  const m = new THREE.InstancedMesh(new THREE.ConeGeometry(.018, 1, 4).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color, roughness: .8 }), n), o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = sitio(i);
+    o.position.set(x, y, z); o.rotation.set(Math.sin(i * 7.1) * .25, i, Math.sin(i * 3.3) * .25); o.scale.set(1, alto * (.6 + (i * .618) % 1 * .7), 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+  }
+  g.add(m);
+}
+function charca(g) {
+  const f = new THREE.Group(); g.add(f);
+  add(f, cyl(4.8, .02, 4.8, 64), new THREE.MeshStandardMaterial({ color: '#1d6f73', roughness: .08, metalness: .45, transparent: true, opacity: .9 }), .2, -.3, 0).scale.z = .65;
+  add(f, cyl(3.1, .2, 3.25, 17), new THREE.MeshStandardMaterial({ color: '#9b9484', roughness: 1, flatShading: true }), .2, -.101, .15).scale.z = .76;
+  for (let i = 0; i < 16; i++) add(f, ball(.14 + (i % 4) * .06), '#8f8a7c', .2 + Math.cos(i * 1.7) * (3.5 + i % 3 * .3), -.28, Math.sin(i * 1.7) * 2.6).scale.y = .5;
+  const orilla = i => { const a = Math.PI * (.75 + (i % 97) / 97 * 1.5), r = 3.2 + (i % 13) * .09; return [.2 + Math.cos(a) * r, -.3, Math.sin(a) * r * .75]; };
+  hierba(f, 260, orilla, 1.1);
+  hierba(f, 160, i => [(i % 2 ? -2.6 : 3) + Math.sin(i * 2.4) * .35, -.02, Math.cos(i * 1.3) * 1.9], .3, '#6fbf45');
+}
+function muro(g, es, en) {
+  const f = new THREE.Group(); g.add(f);
+  const t = tex(2048, 1024, (x, w, h) => {
+    x.beginPath(); x.roundRect(0, 0, w, h, 50); x.clip(); x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
+    const c = ['#7a2e2a', '#24496b', '#2f5d46', '#b08a45', '#4a3060', '#39a900'];
+    for (let y = 0, n = 0; y < h; y += 128) for (let px = 8; px < w - 40; n++) {
+      if (px > 330 && px < 1500 && y < 512) { px = 1500; continue; }
+      const bw = 18 + n * 7 % 22, bh = 80 + n * 13 % 36;
+      x.fillStyle = c[n * 5 % 6]; x.fillRect(px, y + 120 - bh, bw, bh); x.fillStyle = '#e6cf9a'; x.fillRect(px + 3, y + 136 - bh, bw - 6, 4); x.fillStyle = '#4a2a16'; x.fillRect(px - 8, y + 120, bw + 11, 9); px += bw + 3;
+    }
+    words(x, [[es, 915, 215, '130px Anton', '#fff1d0'], [en, 915, 390, '100px Anton', '#e8c58a']]);
+  });
+  add(f, new THREE.PlaneGeometry(6.2, 3.1), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.45, -2.45);
+}
+function podio(g) {
+  const f = new THREE.Group(); g.add(f);
+  [.9, 1.35, 1.8, 2.25].forEach((h, i) => {
+    const x = -2.15 + i * 1.55;
+    add(f, box(1.5, h, .8), '#efe7e4', x, h / 2 - .2, -2.85);
+    add(f, box(1.52, .035, .82), new THREE.MeshBasicMaterial({ color: '#c4a5ff' }), x, h - .2, -2.85);
+  });
+  const oro = M('#e7b73c', .25, .9), x = 2.5, y = 2.07;
+  add(f, box(.45, .14, .35), oro, x, y + .07, -2.7); add(f, cyl(.05, .25), oro, x, y + .26, -2.7);
+  add(f, cyl(.3, .45, .1), oro, x, y + .6, -2.7); [-.3, .3].forEach(d => add(f, tor(.13, .03), oro, x + d, y + .64, -2.7));
+  print(f, .34, .25, tex(256, 192, c => words(c, [['#1', 128, 150, '150px Anton', '#3b1d00']])), x, y + .62, -2.38, 0);
+}
+function campo(g) {
+  const f = new THREE.Group(); g.add(f);
+  print(f, 7, 3.4, tex(1024, 512, (x, w, h) => {
+    x.beginPath(); x.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 7); x.clip();
+    const cielo = x.createLinearGradient(0, 0, 0, h); cielo.addColorStop(0, '#5aaee8'); cielo.addColorStop(1, '#dff3ff'); x.fillStyle = cielo; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#fff'; [[200, 130], [520, 90], [830, 150]].forEach(([a, b]) => [[0, 0, 42], [45, -18, 52], [95, 0, 40]].forEach(([d, e, rr]) => { x.beginPath(); x.arc(a + d, b + e, rr, 0, 7); x.fill(); }));
+    [['#7fbf55', 330, 180], ['#4f9a3a', 400, 760]].forEach(([c, y, a]) => { x.fillStyle = c; x.beginPath(); x.ellipse(a, y + 150, 620, 190, 0, 0, 7); x.fill(); });
+  }), .2, 1.4, -3.1, 0);
+  model(g, 'oak_tree', -2.7, -2.4, 2.7, { fondo: true }); model(g, 'oak_tree', 3.1, -2.4, 2.4, { fondo: true, ry: 2 });
+  hierba(f, 320, i => [.2 + Math.sin(i * 12.9) * 3.1, -.02, -1.5 - (i * .618) % 1 * .7], .45);
+}
+function figuras(g) {
+  const f = new THREE.Group(); g.add(f);
+  [new THREE.IcosahedronGeometry(.42), new THREE.TorusKnotGeometry(.27, .09, 90, 12), box(.6, .6, .6), new THREE.ConeGeometry(.38, .8, 4), tor(.34, .13), new THREE.OctahedronGeometry(.45), ball(.36), new THREE.DodecahedronGeometry(.4), cyl(.25, .75), new THREE.TetrahedronGeometry(.5)]
+    .forEach((geo, i) => add(f, geo, ['#8b5cf6', '#ec4899', '#22d3ee', '#f59e0b', '#34d399'][i % 5], -2.8 + i * .66, i % 2 ? 2.2 : 1.35, -2.7 - (i % 3) * .5, i * .7, i * 1.3, i * .4));
+}
 const SETS = {
   'NoteFlow': g => { table(g); library(g); study(g); },
   'CV Web': g => { table(g); notebook(g); cup(g, -2.55, .3); },
-  'Cambio Climático': g => { table(g); climate(g); eco(g); },
+  'Cambio Climático': g => { charca(g); climate(g); eco(g); },
   'Parking Center S.A.S': g => { table(g); parking(g); parkingExtra(g); },
-  'Carnetización Digital Institucional': g => { table(g); cards(g); idExtra(g); sello(print(g, .5, .66, tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, [['CONSTANCIA', 128, 60, '36px Anton', '#1d2b22']]); x.fillStyle = '#99a'; for (let y = 100; y < 220; y += 24) x.fillRect(30, y, 196, 4); }), -1.9, .012, 1.35, FLAT, .15)); },
-  'developer-os': g => { table(g); goals(g); },
-  'Herencia Culinaria': g => { food(g, false); pot(g); },
+  'Carnetización Digital Institucional': g => { table(g); cards(g); idExtra(g); muro(g, 'CARNETS', 'ID CARDS'); sello(print(g, .5, .66, tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, [['CONSTANCIA', 128, 60, '36px Anton', '#1d2b22']]); x.fillStyle = '#99a'; for (let y = 100; y < 220; y += 24) x.fillRect(30, y, 196, 4); }), -1.9, .012, 1.35, FLAT, .15)); },
+  'developer-os': g => { table(g); goals(g); podio(g); },
+  'Herencia Culinaria': g => { food(g, false); pot(g); campo(g); },
   'Ñam': g => { food(g, true); fastFood(g); },
-  'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); office(g); },
-  'Forma3DAI': g => { table(g); crayons(g); }
+  'Cuentas de cobro de contratistas SENA': g => { table(g); bills(g); office(g); muro(g, 'CONTRATOS PAGADOS', 'PAID CONTRACTS'); },
+  'Forma3DAI': g => { table(g); crayons(g); figuras(g); }
 };
 const built = {};
 let sombra;

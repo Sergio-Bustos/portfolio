@@ -596,7 +596,8 @@ function sizeCanvas(p) {
     const W = p.canvas.width, H = p.canvas.height, small = isSmall();
     if (small) p.fadeX = null;
     else {
-        p.fadeX = p.ctx.createLinearGradient(0, 0, W, 0);
+        const par = p.el.matches(':nth-of-type(even)');
+        p.fadeX = p.ctx.createLinearGradient(par ? W : 0, 0, par ? 0 : W, 0);
         p.fadeX.addColorStop(0, 'rgba(0,0,0,0)'); p.fadeX.addColorStop(.09, '#000');
     }
     p.fadeY = p.ctx.createLinearGradient(0, H, 0, 0);
