@@ -1,12 +1,28 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader(), cache = {};
+function fundir(escena) {
+  escena.updateMatrixWorld(true);
+  const grupos = new Map(), salida = new THREE.Group();
+  escena.traverse(m => {
+    if (!m.isMesh) return;
+    const t = m.material, k = [t.map?.uuid, t.color.getHexString(), Math.round(t.metalness * 4), Math.round(t.roughness * 4), t.transparent, t.opacity, t.alphaTest, t.emissive.getHexString(), Object.keys(m.geometry.attributes).sort()].join();
+    if (!grupos.has(k)) grupos.set(k, { material: t, partes: [] });
+    grupos.get(k).partes.push(m.geometry.clone().applyMatrix4(m.matrixWorld));
+  });
+  grupos.forEach(({ material, partes }) => {
+    const unida = partes.length > 1 ? mergeGeometries(partes) : partes[0];
+    (unida ? [unida] : partes).forEach(geo => salida.add(new THREE.Mesh(geo, material)));
+  });
+  return salida;
+}
 // Modelo .glb: se escala a `size`, se apoya en la mesa y se descarga al mostrar su proyecto
 function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
-  (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`)).then(gl => {
+  (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`).then(gl => ({ scene: fundir(gl.scene) }))).then(gl => {
     const o = gl.scene.clone(), h = new THREE.Group(), caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3();
-    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (m.material.map) m.material.map.anisotropy = 8; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; if (m.material.map) m.material.map.anisotropy = 16; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
     ajuste?.(o);
     caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
     const k = size / Math.max(t.x, t.y, t.z);
@@ -145,9 +161,9 @@ function tamal(g, x, z) {
 }
 function food(g, isNam, title) {
   g.userData.redonda = true;
-  patas(g, isNam ? '#eadfa6' : '#cdb8a2', [[-1.9, -1.2], [2.3, -1.2], [-1.9, 1.6], [2.3, 1.6]]);
+  patas(g, isNam ? '#cfae48' : '#8c684b', [[-1.9, -1.2], [2.3, -1.2], [-1.9, 1.6], [2.3, 1.6]]);
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
-  add(g, cyl(3.3, .16, 3.3, 64), isNam ? '#fdf3c4' : '#e6d5c3', .2, -.085, .2).scale.z = .75;
+  add(g, cyl(3.3, .16, 3.3, 64), new THREE.MeshStandardMaterial({ color: isNam ? '#e8c95f' : '#a98262', roughness: .95, envMapIntensity: .25 }), .2, -.085, .2).scale.z = .75;
   if (isNam) [-.5, .65].forEach(x => model(g, 'burger', x, 1.45, 1.05));
   else { tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45); }
   cutlery(g, isNam ? -1.65 : .02, 1.5);

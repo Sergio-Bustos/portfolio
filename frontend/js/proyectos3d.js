@@ -34,7 +34,7 @@ const isSmall = () => innerWidth < 992;
    La resolución es la MISMA en reposo y durante el scroll: nunca se baja la nitidez. */
 const QUALITY = {
     dprMin: 1.5,                         // nunca se renderiza por debajo de 2x (supermuestreo: bordes y texto más limpios)
-    dprMax: 1.6, dprMaxSmall: 1.6,        // resolución máxima del 3D (PC / celular)
+    dprMax: 1.9, dprMaxSmall: 1.9,        // resolución máxima del 3D (PC / celular)
     texMax: 4096, texMaxSmall: 2048,    // lado máximo de las capturas subidas a la GPU
     sharpen: 0.4,                      // afinado de las capturas en pantalla (0 = sin afinado)
     lodBias: -0.4                       // <0 = texturas más nítidas al reducirse
@@ -58,9 +58,9 @@ const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Ve
 
 // Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
 const KEYS = [
-    { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 6.4, h: 3.5 },  // plano general
-    { p: 0.12, t: [0.15, 0.45, 0.15], d: [-0.32, 0.48, 1], w: 5.9, h: 3.2 },  // giro por la izquierda, con toda la mesa
-    { p: 0.25, t: [0.15, 0.45, 0.15], d: [0.32, 0.48, 1], w: 5.9, h: 3.2 },   // giro por la derecha
+    { p: 0.00, t: [0.15, 0.66, -0.30], d: [0.10, 0.30, 1], w: 5.7, h: 3.2 },  // plano general
+    { p: 0.12, t: [0.15, 0.45, 0.15], d: [-0.32, 0.48, 1], w: 5.3, h: 2.9 },  // giro por la izquierda, con toda la mesa
+    { p: 0.25, t: [0.15, 0.45, 0.15], d: [0.32, 0.48, 1], w: 5.3, h: 2.9 },   // giro por la derecha
     { p: 0.38, t: [LX, 1.04, -1.25], d: [-0.04, 0.27, 1], w: 3.25, h: 2.05 }, // pantalla del PC
     { p: 0.52, t: [LX + .05, 1.02, -1.25], d: [0.06, 0.24, 1], w: 2.9, h: 1.75 }, // acercamiento máximo
     { p: 0.66, t: [0.75, 0.95, 0.20], d: [0.30, 0.20, 1], w: 3.4, h: 2.2 },   // transición PC → celular
@@ -441,6 +441,7 @@ function renderProject(p, theme, sc = 1) {
     if (showSet(E.s.scene, p.el.dataset.title)) E.r.compile(E.s.scene, E.camera);
     glow.visible = ring.visible = false;
 
+    p.ult = performance.now();
     const t = p.p, e = p.enter;
 
     // Entrada: el equipo aparece y la tapa se abre mientras la sección llega
@@ -682,7 +683,7 @@ function frame(now) {
         if (moving) {
             if (reduced) p.p = p.tp;
             else {
-                const dt = Math.min(50, ms || 16) / 1000, w = 7.5, d = p.p - p.tp, m = ((p.vel || 0) + w * d) * dt, ex = Math.exp(-w * dt);
+                const dt = Math.min(50, ms || 16) / 1000, w = 9, d = p.p - p.tp, m = ((p.vel || 0) + w * d) * dt, ex = Math.exp(-w * dt);
                 p.vel = ((p.vel || 0) - w * m) * ex; p.p = p.tp + (d + m) * ex;
             }
             p.enter = Math.abs(de) > 1e-4 ? p.enter + de * k : p.te;
@@ -693,7 +694,7 @@ function frame(now) {
             sizeCanvas(p);
             const sc = 1;   // siempre resolución completa, también mientras se hace scroll
             if (!reduced) active = true;
-            if (!reduced || moving || p.dirty || p.theme !== theme || p.sc !== sc) {
+            if ((!reduced && performance.now() - (p.ult || 0) > 32) || moving || p.dirty || p.theme !== theme || p.sc !== sc) {
                 p.dirty = false; p.theme = theme; p.sc = sc;
                 renderProject(p, theme, sc);
             }
