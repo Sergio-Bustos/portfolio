@@ -11,7 +11,7 @@ function model(g, name, x, z, size, { ry = 0, y = 0, tint, ajuste } = {}) {
     caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
     const k = size / Math.max(t.x, t.y, t.z);
     o.scale.multiplyScalar(k); o.position.set(-c.x * k, -caja.min.y * k, -c.z * k);
-    h.add(o); h.position.set(x, y, z); h.rotation.y = ry; g.add(h);
+    h.add(o); h.position.set(x, y, z > 1.2 ? z + .25 : z); h.rotation.y = ry; g.add(h);
     dispatchEvent(new Event('escena-lista'));
   }).catch(e => console.warn('Modelo 3D', name, e)));
 }
@@ -48,7 +48,7 @@ function table(g) {
     x.fillStyle = '#6b3f22'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) { x.strokeStyle = i % 2 ? '#7d4d2b' : '#54301a'; x.lineWidth = .5 + i % 4; x.globalAlpha = .35 + (i % 5) * .13; x.beginPath(); const y = i * 37 % h; x.moveTo(0, y); x.bezierCurveTo(w / 3, y + 9, w / 1.5, y - 9, w, y); x.stroke(); }
   });
-  add(g, box(6.2, .18, 3.5), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .2);
+  add(g, box(6.2, .18, 4), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .45);
 }
 function wall(g, t) {
   const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
@@ -68,9 +68,8 @@ function library(g) {
 function pencil(g, x, z, ry, color = '#e8a33d') {
   model(g, 'pencil', x, z, .9, { ry, tint: color });
 }
-function sena(g) {
-  const m = image('images/escenas/sena.webp');
-  [[-1.9, 1.4], [-1.45, 1.6], [1.15, 1.3], [2.45, -.35]].forEach(([x, z]) => add(g, new THREE.PlaneGeometry(.24, .24), m, x, .012, z, FLAT));
+function sello(papel) {
+  add(papel, new THREE.PlaneGeometry(.17, .17), image('images/escenas/sena.webp'), .12, -.1, .004, 0, 0, -.2);
 }
 function notebook(g) {
   const page = tex(1024, 640, (x, w, h) => {
@@ -82,7 +81,7 @@ function notebook(g) {
   });
   add(g, box(1.55, .05, 1), '#1f3b4d', 1.95, .025, -.75, 0, -.3);
   const p = print(g, 1.48, .94, page, 1.95, .056, -.75); p.rotation.z = .3;
-  model(g, 'old_compass_source', 1.05, 1.4, .6, { tint: '#c9a14a' });
+  model(g, 'old_compass_source', .95, 1.4, 1.2, { tint: '#c9a14a' });
   pencil(g, -.2, 1.45, .12);
 }
 function tree(g, x, z, s) {
@@ -92,10 +91,11 @@ function climate(g) {
   [[-2.7, -1.05, 1.3], [-2.65, 1.15, .65], [2.8, -1.05, 1.3], [2.75, 1.15, .65]].forEach(a => tree(g, ...a));
 }
 function money(g, x0, z0) {
-  [0, 1].forEach(i => model(g, 'dollar', x0 + i * .4, z0, .65, { ry: i * .3 - .15, tint: '#8fc48a' }));
+  const bill = tex(256, 128, x => { x.fillStyle = '#9fcf9a'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#2f6b3a'; x.lineWidth = 8; x.strokeRect(10, 10, 236, 108); words(x, [['$ 50.000', 128, 82, '48px Anton', '#2f6b3a']]); });
+  [0, 1, 2, 3].forEach(i => print(g, .65, .32, bill, x0 + i * .14, .016 + i * .006, z0, FLAT, i * .18 - .2));
 }
 function parking(g) {
-  moto(g, -2.6, .1); money(g, -1.2, 1.42);
+  moto(g, -2.6, .1);
   model(g, 'stopwatch', .8, 1.4, .5);
 }
 function cards(g) {
@@ -109,7 +109,7 @@ function cards(g) {
 function goals(g) {
   print(g, .62, .72, tex(320, 380, x => { x.fillStyle = '#f9a8d4'; x.fillRect(0, 0, 320, 380); words(x, [['METAS /', 160, 170, '76px Anton', '#3b1230'], ['GOALS', 160, 270, '76px Anton', '#3b1230']]); }), .75, .016, 1.45, FLAT, -.15);
   cup(g, 1.55, 1.4); model(g, 'crumpled', 2.65, -.6, .7, { ry: .5 });
-  pencil(g, -.5, 1.45, .1, '#22b8cf');
+  pencil(g, -.5, 1.45, .1);
   const geo = new THREE.IcosahedronGeometry(.17, 1), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 91 + p.getY(i) * 57 + p.getZ(i) * 33) * .22; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
   geo.computeVertexNormals();
@@ -127,7 +127,7 @@ function cutlery(g, x, z) {
   } });
 }
 function moto(g, x, z) {
-  model(g, 'motor_for_seal', x, z, 1.15, { ry: PI / 2 });
+  model(g, 'motor_for_seal', x, z, 1.15, { ry: PI });
 }
 function tamal(g, x, z) {
   add(g, cyl(.42, .025), '#2f7d32', x, .013, z).scale.set(1.25, 1, .85);
@@ -138,23 +138,22 @@ function tamal(g, x, z) {
 function food(g, isNam, title) {
   if (title) print(g, 3, .75, tex(1600, 400, x => { x.shadowColor = '#7df9ff'; x.shadowBlur = 30; words(x, [[title, 800, 260, '210px Pacifico', '#cdfbff']]); }), .2, 2.35, -1.8, 0);
   add(g, cyl(3.3, .16, 3.3, 64), '#3b2a8c', .2, -.085, .2).scale.z = .75;
-  if (isNam) [-1.25, 1.3].forEach(x => model(g, 'burger', x, 1.45, .65));
+  if (isNam) [-.5, .65].forEach(x => model(g, 'burger', x, 1.45, 1.05));
   else { tamal(g, -1.25, 1.45); tamal(g, 1.3, 1.45); }
-  cutlery(g, .02, 1.5);
+  cutlery(g, isNam ? -1.65 : .02, 1.5);
   if (isNam) return moto(g, -2.6, .1);
   model(g, 'spatula', -2.45, .5, 1.3, { ry: PI / 2 - .2 });
 }
 function bills(g) {
   const sheet = (lines) => tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, lines.map(([s, y, px]) => [s, 128, y, `${px}px Anton`, '#1d2b22'])); x.fillStyle = '#99a'; for (let y = 150; y < 260; y += 24) x.fillRect(30, y, 196, 4); });
   const a = sheet([['CONTRATO', 60, 42], ['-------------', 100, 30], ['$ 5.000.000', 305, 38]]), b = sheet([['$', 115, 110], ['TOTAL', 305, 38]]);
-  [[-1.55, 1.4, .25, a], [-.85, 1.45, -.15, b], [-.1, 1.4, .1, a], [.65, 1.5, -.25, b], [1.85, -.7, .3, a], [2.35, -.9, -.2, b], [-2.45, .3, .15, a]].forEach(([x, z, r, t], i) => print(g, .5, .66, t, x, .008 + i * .002, z, FLAT, r));
+  [[-1.55, 1.4, .25, a], [-.85, 1.45, -.15, b], [-.1, 1.4, .1, a], [.65, 1.5, -.25, b], [1.85, -.7, .3, a], [2.35, -.9, -.2, b], [-2.45, .3, .15, a]].forEach(([x, z, r, t], i) => sello(print(g, .5, .66, t, x, .008 + i * .002, z, FLAT, r)));
   money(g, 1.6, 1.35);
-  sena(g);
 }
 function crayons(g) {
   const doodle = tex(300, 380, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 380); ['#e63946', '#3b82f6', '#22c55e', '#a855f7'].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 6; x.beginPath(); x.arc(80 + i * 45, 80 + i * 40, 30 + i * 6, 0, 7); x.stroke(); x.beginPath(); x.moveTo(20, 260 + i * 25); for (let k = 1; k < 9; k++) x.lineTo(20 + k * 32, 250 + i * 25 + (k % 2) * 35); x.stroke(); }); });
   [[-.9, 1.42, .2], [-.3, 1.45, -.2], [1.95, -.75, .3]].forEach(([x, z, r], i) => print(g, .55, .7, doodle, x, .008 + i * .003, z, FLAT, r));
-  ['#e63946', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'].forEach((c, i) => model(g, 'crayon', .45 + i * .17, 1.45, .55, { ry: PI / 2 + i * .05 - .1, tint: c }));
+  ['#e63946', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'].forEach((c, i) => model(g, 'crayon', .25 + i * .26, 1.45, .55, { ry: i * .06 - .12, tint: c }));
   ['#e8a33d', '#ec4899', '#22b8cf', '#22c55e', '#ef4444', '#8b5cf6'].forEach((c, i) => pencil(g, -2.8 + i * .13, .2, PI / 2 + (i % 2) * .08, c));
   const regla = tex(512, 64, x => { x.fillStyle = '#f7d774'; x.fillRect(0, 0, 512, 64); x.fillStyle = '#333'; for (let i = 8; i < 512; i += 16) x.fillRect(i, 0, 3, i % 80 === 8 ? 32 : 18); });
   print(g, 1.1, .14, regla, -1.75, .016, 1.5, FLAT, .12); print(g, .9, .12, regla, 2.6, .016, .3, FLAT, 1.45);
@@ -169,21 +168,20 @@ function study(g) {
   model(g, 'table', .2, -2.2, 6.2, { tint: '#7a4a2a' });
   model(g, 'bookstavl', 2.75, -.55, .6, { ry: -.3 });
   model(g, 'lamp', -2.55, -.5, 1.35, { ry: .6, tint: '#e8a33d' });
-  model(g, 'book', .9, 1.5, .8);
-  cup(g, -1.5, 1.45); pencil(g, -.2, 1.5, .15);
+  model(g, 'book', .75, 1.5, 1.45);
+  cup(g, -1.5, 1.45); pencil(g, -.55, 1.6, .15);
 }
 function eco(g) {
   model(g, 'trash_bin', .9, 1.45, .48, { tint: '#2563eb' });
-  model(g, 'flower', -.2, 1.5, .5, { ajuste: o => { const caja = new THREE.Box3().setFromObject(o), medio = (caja.min.y + caja.max.y) / 2;
+  model(g, 'flower', -2.45, .15, .65, { ajuste: o => { const caja = new THREE.Box3().setFromObject(o), medio = (caja.min.y + caja.max.y) / 2;
     o.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone(); m.material.color.set(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()).y > medio ? '#3fa34d' : '#b4562f'); }); } });
-  model(g, 'cartoon_lwopoly_solar_panel', -1.35, 1.45, .7, { ry: .3 });
   model(g, 'windmill_tutorial', 2.55, -.15, 1.7, { ry: -.3 });
 }
 function parkingExtra(g) {
-  add(g, cyl(.035, 1), '#999', 2.65, .5, -.6);
-  print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), 2.65, 1.25, -.56, 0);
-  model(g, 'toycar', -.05, 1.55, .65, { ry: PI / 2 });
-  model(g, 'parking', 2.85, .65, .6); model(g, 'nissan', 2.3, -1.05, 1.6, { ry: -.45 });
+  add(g, cyl(.035, 1), '#999', -2.45, .5, -1.05);
+  print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), -2.45, 1.25, -1.01, 0);
+  model(g, 'toycar', -.05, 1.5, .65);
+  model(g, 'parking', -2.65, 1.2, .6); model(g, 'nissan', 2.75, .85, 1.6, { ry: -.45 });
 }
 function idExtra(g) {
   model(g, 'camera', 1.25, 1.45, .55, { ry: -.4, tint: '#2b2f36' });
@@ -206,7 +204,7 @@ const SETS = {
   'CV Web': g => { table(g); notebook(g); cup(g, -2.55, .3); },
   'Cambio Climático': g => { table(g); climate(g); eco(g); },
   'Parking Center S.A.S': g => { table(g); parking(g); parkingExtra(g); },
-  'Carnetización Digital Institucional': g => { table(g); cards(g); sena(g); idExtra(g); },
+  'Carnetización Digital Institucional': g => { table(g); cards(g); idExtra(g); sello(print(g, .5, .66, tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, [['CONSTANCIA', 128, 60, '36px Anton', '#1d2b22']]); x.fillStyle = '#99a'; for (let y = 100; y < 220; y += 24) x.fillRect(30, y, 196, 4); }), -1.9, .012, 1.35, FLAT, .15)); },
   'developer-os': g => { table(g); goals(g); },
   'Herencia Culinaria': g => { food(g, false); pot(g); },
   'Ñam': g => { food(g, true); fastFood(g); },
@@ -227,11 +225,11 @@ function contacto(set) {
 }
 export function prebuild(scene, name) {
   if (built[name] || !SETS[name]) return;
-  built[name] = new THREE.Group(); built[name].visible = false; SETS[name](built[name]); contacto(built[name]); scene.add(built[name]);
+  built[name] = new THREE.Group(); built[name].visible = false; SETS[name](built[name]); built[name].children.forEach(o => { if (o.position.z > 1.2) o.position.z += .25; }); contacto(built[name]); scene.add(built[name]);
 }
 export function showSet(scene, name) {
   let nuevo = false;
-  if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); contacto(built[name]); scene.add(built[name]); nuevo = true; }
+  if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); built[name].children.forEach(o => { if (o.position.z > 1.2) o.position.z += .25; }); contacto(built[name]); scene.add(built[name]); nuevo = true; }
   for (const k in built) built[k].visible = k === name;
   const cola = built[name]?.userData.cola;
   if (cola?.length) cola.splice(0).forEach(cargar => cargar());
