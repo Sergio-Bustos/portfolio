@@ -127,7 +127,7 @@ function money(g, x0, z0) {
 function parking(g) {
   moto(g, -2.6, .1);
   model(g, 'nissan', .2, -3.7, 6.2, { ry: PI / 2, y: -.15, fondo: true });
-  model(g, 'stopwatch', .8, 1.4, .5);
+  model(g, 'stopwatch', 2.82, .55, .85, { ry: -.2 });
 }
 function cards(g) {
   const card = tex(256, 400, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 400); x.fillStyle = '#39a900'; x.fillRect(0, 0, 256, 90); x.fillStyle = '#ccd'; x.fillRect(68, 115, 120, 140); words(x, [['SENA', 128, 66, '52px Anton', '#fff'], ['APRENDIZ', 128, 310, '36px Anton', '#222']]); x.fillStyle = '#222'; for (let i = 40; i < 216; i += 9) x.fillRect(i, 340, 3 + i % 4, 40); });
@@ -232,12 +232,21 @@ function hierba(g, n, sitio, alto, color = '#4f9a3a') {
 }
 function charca(g) {
   const f = new THREE.Group(); g.add(f);
-  add(f, cyl(4.8, .02, 4.8, 64), new THREE.MeshStandardMaterial({ color: '#1d6f73', roughness: .08, metalness: .45, transparent: true, opacity: .9 }), .2, -.3, 0).scale.z = .65;
-  add(f, cyl(3.1, .2, 3.25, 17), new THREE.MeshStandardMaterial({ color: '#9b9484', roughness: 1, flatShading: true }), .2, -.101, .15).scale.z = .76;
-  for (let i = 0; i < 16; i++) add(f, ball(.14 + (i % 4) * .06), '#8f8a7c', .2 + Math.cos(i * 1.7) * (3.5 + i % 3 * .3), -.28, Math.sin(i * 1.7) * 2.6).scale.y = .5;
-  const orilla = i => { const a = Math.PI * (.75 + (i % 97) / 97 * 1.5), r = 3.2 + (i % 13) * .09; return [.2 + Math.cos(a) * r, -.3, Math.sin(a) * r * .75]; };
-  hierba(f, 260, orilla, 1.1);
-  hierba(f, 160, i => [(i % 2 ? -2.6 : 3) + Math.sin(i * 2.4) * .35, -.02, Math.cos(i * 1.3) * 1.9], .3, '#6fbf45');
+  add(f, cyl(4.8, .02, 4.8, 64), new THREE.MeshStandardMaterial({ color: '#1d7a80', roughness: .06, metalness: .5, transparent: true, opacity: .92 }), .2, -.19, 0).scale.z = .65;
+  const roca = new THREE.MeshStandardMaterial({ color: '#9b9484', roughness: 1, flatShading: true });
+  const mojada = new THREE.MeshStandardMaterial({ color: '#3f5a55', roughness: .05, metalness: .4, transparent: true, opacity: .75 });
+  add(f, cyl(2.5, .22, 2.65, 19), roca, .05, -.111, .1).scale.z = .68;
+  const islas = [[-2.7, -1.25], [-2.75, 1.2], [2.8, -1.2], [2.85, 1.15]];
+  islas.forEach(([x, z]) => add(f, cyl(.36, .2, .46, 11), roca, x, -.103, z));
+  [[-1.9, 1.25, .34], [-.7, 1.62, .42], [.9, 1.6, .3], [2.15, .95, .34], [-2.3, -.2, .26], [2.4, -.35, .24]].forEach(([x, z, k]) => add(f, cyl(k, .006), mojada, x, .002, z).scale.z = .5);
+  for (let i = 0; i < 22; i++) add(f, ball(.07 + (i % 4) * .035), roca, .05 + Math.cos(i * 1.7) * (2.6 + i % 3 * .12), -.17, .1 + Math.sin(i * 1.7) * (1.75 + i % 3 * .1)).scale.y = .55;
+  const orilla = i => { const a = Math.PI * (.7 + (i % 89) / 89 * 1.6), r = 3.3 + (i % 11) * .11; return [.2 + Math.cos(a) * r, -.19, Math.sin(a) * r * .68]; };
+  hierba(f, 420, orilla, 1.05);
+  hierba(f, 90, i => { const [x, y, z] = orilla(i * 7); return [x * .97, y, z * .97]; }, 1.3, '#8a9a3c');
+  for (let i = 0; i < 18; i++) { const [x, , z] = orilla(i * 5 + 2); add(f, cyl(.012, 1), '#5d7f33', x, .3, z); add(f, cyl(.038, .24), '#6b4220', x, .82, z); }
+  hierba(f, 220, i => { const [x, z] = islas[i % 4]; return [x + Math.sin(i * 2.4) * .3, -.01, z + Math.cos(i * 1.7) * .3]; }, .34, '#6fbf45');
+  hierba(f, 200, i => { const a = Math.PI * (.85 + (i % 67) / 67 * 1.3); return [.05 + Math.cos(a) * 2.42, -.01, .1 + Math.sin(a) * 1.62]; }, .22, '#7ccb4c');
+  for (let i = 0; i < 9; i++) add(f, cyl(.2, .012), '#3f8f3a', .2 + Math.cos(i * 2.3) * (3 + i % 2 * .5), -.17, Math.abs(Math.sin(i * 2.3)) * 2.1);
 }
 function muro(g, es, en) {
   const f = new THREE.Group(); g.add(f);
@@ -255,36 +264,53 @@ function muro(g, es, en) {
 }
 function podio(g) {
   const f = new THREE.Group(); g.add(f);
-  [.9, 1.35, 1.8, 2.25].forEach((h, i) => {
+  [.75, 1.05, 1.35, 1.65].forEach((h, i) => {
     const x = -2.15 + i * 1.55;
     add(f, box(1.5, h, .8), '#efe7e4', x, h / 2 - .2, -2.85);
     add(f, box(1.52, .035, .82), new THREE.MeshBasicMaterial({ color: '#c4a5ff' }), x, h - .2, -2.85);
   });
-  const oro = M('#e7b73c', .25, .9), x = 2.5, y = 2.07;
-  add(f, box(.45, .14, .35), oro, x, y + .07, -2.7); add(f, cyl(.05, .25), oro, x, y + .26, -2.7);
-  add(f, cyl(.3, .45, .1), oro, x, y + .6, -2.7); [-.3, .3].forEach(d => add(f, tor(.13, .03), oro, x + d, y + .64, -2.7));
-  print(f, .34, .25, tex(256, 192, c => words(c, [['#1', 128, 150, '150px Anton', '#3b1d00']])), x, y + .62, -2.38, 0);
+  const c = new THREE.Group(); c.position.set(2.5, 1.47, -2.65); c.scale.setScalar(1.6); f.add(c);
+  const oro = new THREE.MeshStandardMaterial({ color: '#ffc93c', roughness: .25, metalness: .75, emissive: '#7a5200', emissiveIntensity: .55 });
+  add(c, box(.45, .14, .35), oro, 0, .07, 0); add(c, cyl(.06, .25), oro, 0, .26, 0);
+  add(c, cyl(.34, .48, .11), oro, 0, .62, 0); add(c, tor(.34, .03), oro, 0, .86, 0, FLAT); [-.34, .34].forEach(d => add(c, tor(.15, .038), oro, d, .66, 0));
+  print(c, .46, .36, tex(256, 200, x => words(x, [['#1', 128, 165, '180px Anton', '#2b1500']])), 0, .62, .36, 0);
 }
 function campo(g) {
   const f = new THREE.Group(); g.add(f);
-  print(f, 7, 3.4, tex(1024, 512, (x, w, h) => {
-    x.beginPath(); x.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 7); x.clip();
-    const cielo = x.createLinearGradient(0, 0, 0, h); cielo.addColorStop(0, '#5aaee8'); cielo.addColorStop(1, '#dff3ff'); x.fillStyle = cielo; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#fff'; [[200, 130], [520, 90], [830, 150]].forEach(([a, b]) => [[0, 0, 42], [45, -18, 52], [95, 0, 40]].forEach(([d, e, rr]) => { x.beginPath(); x.arc(a + d, b + e, rr, 0, 7); x.fill(); }));
-    [['#7fbf55', 330, 180], ['#4f9a3a', 400, 760]].forEach(([c, y, a]) => { x.fillStyle = c; x.beginPath(); x.ellipse(a, y + 150, 620, 190, 0, 0, 7); x.fill(); });
-  }), .2, 1.4, -3.1, 0);
-  model(g, 'oak_tree', -2.7, -2.4, 2.7, { fondo: true }); model(g, 'oak_tree', 3.1, -2.4, 2.4, { fondo: true, ry: 2 });
-  hierba(f, 320, i => [.2 + Math.sin(i * 12.9) * 3.1, -.02, -1.5 - (i * .618) % 1 * .7], .45);
+  const suelo = -1.47;
+  const pasto = tex(512, 512, x => {
+    const r = x.createRadialGradient(256, 256, 150, 256, 256, 255); r.addColorStop(0, '#4e8a32'); r.addColorStop(1, 'rgba(62,112,40,0)'); x.fillStyle = r; x.fillRect(0, 0, 512, 512);
+    x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 2600; i++) { x.fillStyle = ['#6fae45', '#3b7027', '#85bd52'][i % 3]; x.fillRect((i * 97.3) % 512, (i * 57.7) % 512, 3, 7); }
+  });
+  add(f, new THREE.CircleGeometry(4.6, 48), new THREE.MeshStandardMaterial({ map: pasto, transparent: true, roughness: 1 }), .2, suelo, -.2, FLAT).scale.y = .7;
+  model(g, 'oak_tree', -3, -2.1, 3.8, { y: suelo, fondo: true }); model(g, 'oak_tree', 3.3, -2.1, 3.4, { y: suelo, fondo: true, ry: 2 });
+  hierba(f, 700, i => { const a = i * 2.39996, d = Math.sqrt((i * .618) % 1) * 3.7; return [.2 + Math.cos(a) * d, suelo, -.2 + Math.sin(a) * d * .68]; }, .32);
+  hierba(f, 260, i => [.2 + Math.sin(i * 12.9) * 3.3, suelo, -1.9 - (i * .618) % 1 * .6], 1.1, '#5fa83f');
 }
 function figuras(g) {
   const f = new THREE.Group(); g.add(f);
   [new THREE.IcosahedronGeometry(.42), new THREE.TorusKnotGeometry(.27, .09, 90, 12), box(.6, .6, .6), new THREE.ConeGeometry(.38, .8, 4), tor(.34, .13), new THREE.OctahedronGeometry(.45), ball(.36), new THREE.DodecahedronGeometry(.4), cyl(.25, .75), new THREE.TetrahedronGeometry(.5)]
     .forEach((geo, i) => add(f, geo, ['#8b5cf6', '#ec4899', '#22d3ee', '#f59e0b', '#34d399'][i % 5], -2.8 + i * .66, i % 2 ? 2.2 : 1.35, -2.7 - (i % 3) * .5, i * .7, i * 1.3, i * .4));
 }
+function letras(g, texto, y, alto) {
+  const f = new THREE.Group(); g.add(f);
+  const colores = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#9775fa', '#f783ac'];
+  const paso = Math.min(alto * .72, 6 / texto.length), geo = new THREE.PlaneGeometry(alto, alto), o = new THREE.Object3D(), tinte = new THREE.Color();
+  [...texto].forEach((ch, i) => {
+    if (ch === ' ') return;
+    const mapa = tex(128, 128, x => words(x, [[ch, 64, 108, '112px Anton', '#fff']]));
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: mapa, alphaTest: .5 }), 12);
+    for (let k = 0; k < 12; k++) {
+      o.position.set(.2 + (i - (texto.length - 1) / 2) * paso, y, -2.55 + k * .018); o.updateMatrix(); m.setMatrixAt(k, o.matrix);
+      m.setColorAt(k, tinte.set(colores[i % 8]).multiplyScalar(k === 11 ? 1 : .45));
+    }
+    f.add(m);
+  });
+}
 const SETS = {
   'NoteFlow': g => { table(g); library(g); study(g); },
-  'CV Web': g => { table(g); notebook(g); cup(g, -2.55, .3); },
-  'Cambio Climático': g => { charca(g); climate(g); eco(g); },
+  'CV Web': g => { table(g); notebook(g); cup(g, -2.55, .3); letras(g, 'BUSCANDO EMPLEO', 2.65, .55); letras(g, 'LOOKING FOR A JOB', 2.1, .46); },
+  'Cambio Climático': g => { charca(g); climate(g); },
   'Parking Center S.A.S': g => { table(g); parking(g); parkingExtra(g); },
   'Carnetización Digital Institucional': g => { table(g); cards(g); idExtra(g); muro(g, 'CARNETS', 'ID CARDS'); sello(print(g, .5, .66, tex(256, 340, x => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, 256, 340); words(x, [['CONSTANCIA', 128, 60, '36px Anton', '#1d2b22']]); x.fillStyle = '#99a'; for (let y = 100; y < 220; y += 24) x.fillRect(30, y, 196, 4); }), -1.9, .012, 1.35, FLAT, .15)); },
   'developer-os': g => { table(g); goals(g); podio(g); },
