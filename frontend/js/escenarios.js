@@ -1,5 +1,19 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const loader = new GLTFLoader(), cache = {};
+// Modelo .glb: se escala a `size`, se apoya en la mesa y se descarga al mostrar su proyecto
+function model(g, name, x, z, size, { ry = 0, y = 0, tint } = {}) {
+  (g.userData.cola ||= []).push(() => (cache[name] ||= loader.loadAsync(`images/escenas/modelos/${name}.glb`)).then(gl => {
+    const o = gl.scene.clone(), h = new THREE.Group(), caja = new THREE.Box3(), t = new THREE.Vector3(), c = new THREE.Vector3();
+    o.traverse(m => { if (!m.isMesh) return; m.castShadow = true; if (tint) { m.material = m.material.clone(); m.material.color.set(tint); } });
+    caja.setFromObject(o); caja.getSize(t); caja.getCenter(c);
+    const k = size / Math.max(t.x, t.y, t.z);
+    o.scale.multiplyScalar(k); o.position.set(-c.x * k, -caja.min.y * k, -c.z * k);
+    h.add(o); h.position.set(x, y, z); h.rotation.y = ry; g.add(h);
+    dispatchEvent(new Event('escena-lista'));
+  }).catch(e => console.warn('Modelo 3D', name, e)));
+}
 const PI = Math.PI, FLAT = -PI / 2;
 const redraws = [];
 function tex(w, h, draw) {
@@ -50,11 +64,8 @@ function library(g) {
     }
   }));
 }
-function pencil(g, x, z, ry, color = '#e8a33d', y = .04) {
-  const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry; g.add(p);
-  add(p, cyl(.035, .8, .035, 6), color, 0, 0, 0, 0, 0, PI / 2);
-  add(p, cyl(0, .13, .035, 6), '#e9c99a', -.46, 0, 0, 0, 0, PI / 2);
-  add(p, cyl(.037, .09), '#e77f93', .44, 0, 0, 0, 0, PI / 2);
+function pencil(g, x, z, ry, color = '#e8a33d') {
+  model(g, 'pencil', x, z, .9, { ry, tint: color });
 }
 function sena(g) {
   const m = image('images/escenas/sena.webp');
@@ -76,28 +87,17 @@ function notebook(g) {
   pencil(g, -.2, 1.45, .12);
 }
 function tree(g, x, z, s) {
-  const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
-  add(t, cyl(.06, .7, .1), '#7a4a2c', 0, .35);
-  const hojas = new THREE.InstancedMesh(new THREE.SphereGeometry(.065, 8, 6), new THREE.MeshStandardMaterial({ roughness: .6 }), 420), o = new THREE.Object3D(), c = new THREE.Color();
-  for (let i = 0; i < 420; i++) {
-    const [cx, cy, r] = [[0, 1, .34], [-.22, .76, .23], [.23, .8, .25]][i % 3], a = i * 2.39996, v = 1 - 2 * ((i * .618) % 1), h = Math.sqrt(1 - v * v), d = r * (.75 + (i % 7) * .045);
-    o.position.set(cx + Math.cos(a) * h * d, cy + v * d * .75, Math.sin(a) * h * d); o.rotation.set(a, i, v); o.scale.set(1, .35, .7); o.updateMatrix();
-    hojas.setMatrixAt(i, o.matrix); hojas.setColorAt(i, c.setHSL(.27 + (i % 9) * .006, .6, .28 + (i % 11) * .022));
-  }
-  t.add(hojas);
+  model(g, 'oak_tree', x, z, 1.7 * s, { ry: x * 2 });
 }
 function climate(g) {
   [[-2.7, -1.05, 1.3], [-2.65, 1.15, .65], [2.8, -1.05, 1.3], [2.75, 1.15, .65]].forEach(a => tree(g, ...a));
 }
 function money(g, x0, z0) {
-  const bill = tex(256, 128, x => { x.fillStyle = '#9fcf9a'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#2f6b3a'; x.lineWidth = 8; x.strokeRect(10, 10, 236, 108); words(x, [['$ 50.000', 128, 82, '48px Anton', '#2f6b3a']]); });
-  [0, 1, 2, 3].forEach(i => print(g, .65, .32, bill, x0 + i * .14, .016 + i * .006, z0, FLAT, i * .18 - .2));
+  [0, 1].forEach(i => model(g, 'dollar', x0 + i * .4, z0, .65, { ry: i * .3 - .15, tint: '#8fc48a' }));
 }
 function parking(g) {
   moto(g, -2.6, .1); money(g, -1.2, 1.42);
-  add(g, cyl(.27, .08), M('#c8ccd4', .25, .9), .8, .04, 1.4);
-  print(g, .46, .46, tex(256, 256, x => { x.fillStyle = '#fff'; x.beginPath(); x.arc(128, 128, 120, 0, 7); x.fill(); words(x, [['00:42', 128, 150, '64px Anton', '#111']]); }), .8, .085, 1.4);
-  add(g, cyl(.04, .09), '#c8ccd4', .8, .04, 1.09, PI / 2);
+  model(g, 'stopwatch', .8, 1.4, .5);
 }
 function cards(g) {
   const card = tex(256, 400, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 400); x.fillStyle = '#39a900'; x.fillRect(0, 0, 256, 90); x.fillStyle = '#ccd'; x.fillRect(68, 115, 120, 140); words(x, [['SENA', 128, 66, '52px Anton', '#fff'], ['APRENDIZ', 128, 310, '36px Anton', '#222']]); x.fillStyle = '#222'; for (let i = 40; i < 216; i += 9) x.fillRect(i, 340, 3 + i % 4, 40); });
@@ -109,9 +109,7 @@ function cards(g) {
 }
 function goals(g) {
   print(g, .62, .72, tex(320, 380, x => { x.fillStyle = '#f9a8d4'; x.fillRect(0, 0, 320, 380); words(x, [['METAS /', 160, 170, '76px Anton', '#3b1230'], ['GOALS', 160, 270, '76px Anton', '#3b1230']]); }), .75, .016, 1.45, FLAT, -.15);
-  const cup = M('#f4f1ea', .3);
-  add(g, cyl(.22, .02), cup, 1.55, .012, 1.4); add(g, cyl(.15, .28, .12), cup, 1.55, .16, 1.4);
-  add(g, cyl(.13, .01), '#4a2a18', 1.55, .302, 1.4); add(g, tor(.08, .022), cup, 1.72, .17, 1.4);
+  cup(g, 1.55, 1.4); model(g, 'crumpled', 2.65, -.6, .7, { ry: .5 });
   pencil(g, -.5, 1.45, .1, '#22b8cf');
   const geo = new THREE.IcosahedronGeometry(.17, 1), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 91 + p.getY(i) * 57 + p.getZ(i) * 33) * .22; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
@@ -129,11 +127,7 @@ function cutlery(g, x, z) {
   });
 }
 function moto(g, x, z) {
-  const s = new THREE.Group(); s.position.set(x, 0, z); s.scale.setScalar(.72); g.add(s);
-  [-.38, .38].forEach(a => add(s, tor(.2, .07), '#15151b', a, .27));
-  add(s, box(.65, .22, .22), '#ff3d71', 0, .42); add(s, box(.38, .09, .2), '#222', -.12, .58);
-  add(s, cyl(.035, .65), '#ccd', .36, .58, 0, 0, 0, .35); add(s, cyl(.025, .4), '#222', .24, .9, 0, PI / 2);
-  add(s, box(.34, .3, .32), '#ffb81c', -.45, .76);
+  model(g, 'motor_for_seal', x, z, 1.15, { ry: PI / 2 });
 }
 function tamal(g, x, z) {
   add(g, cyl(.42, .025), '#2f7d32', x, .013, z).scale.set(1.25, 1, .85);
@@ -170,14 +164,15 @@ function crayons(g) {
   tri.holes.push(hole);
   [['#38bdf8', -2.75, 1.35], ['#fb7185', 2.2, 1.35]].forEach(([c, x, z]) => add(g, new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: .85, side: THREE.DoubleSide }), x, .02, z, FLAT));
 }
-function cup(g, x, z, color = '#f4f1ea') {
-  add(g, cyl(.15, .28, .12), color, x, .14, z); add(g, cyl(.13, .01), '#4a2a18', x, .285, z); add(g, tor(.08, .022), color, x + .17, .15, z);
+function cup(g, x, z) {
+  model(g, 'coffe_mug', x, z, .48);
 }
 function study(g) {
-  [['#7a2e2a', 0], ['#24496b', .25], ['#b08a45', -.15]].forEach(([c, a], i) => add(g, box(.62, .11, .44), c, 2.7, .056 + i * .112, -.55, 0, a));
-  add(g, cyl(.24, .05), '#222', -2.6, .025, -.5); add(g, cyl(.025, 1.1), '#222', -2.6, .58, -.5);
-  add(g, cyl(.1, .26, .26), '#e8a33d', -2.45, 1.17, -.5, 0, 0, .6);
-  cup(g, -1.5, 1.45); pencil(g, 0, 1.5, .15);
+  model(g, 'table', .2, -2.2, 6.2, { tint: '#7a4a2a' });
+  model(g, 'bookstavl', 2.75, -.55, .6, { ry: -.3 });
+  model(g, 'lamp', -2.55, -.5, 1.35, { ry: .6, tint: '#e8a33d' });
+  model(g, 'book', .9, 1.5, .8);
+  cup(g, -1.5, 1.45); pencil(g, -.2, 1.5, .15);
 }
 function eco(g) {
   add(g, cyl(.2, .42, .15), '#2563eb', .9, .21, 1.45); add(g, tor(.2, .025), '#1d4ed8', .9, .42, 1.45, FLAT);
@@ -188,12 +183,12 @@ function eco(g) {
 function parkingExtra(g) {
   add(g, cyl(.035, 1), '#999', 2.65, .5, -.6);
   print(g, .55, .55, tex(256, 256, x => { x.fillStyle = '#2563eb'; x.fillRect(0, 0, 256, 256); words(x, [['P', 128, 205, '210px Anton', '#fff']]); }), 2.65, 1.25, -.56, 0);
-  add(g, box(.55, .14, .28), '#dc2626', -.05, .13, 1.5); add(g, box(.3, .13, .26), '#fca5a5', -.07, .26, 1.5);
-  [-.18, .18].forEach(a => [-.14, .14].forEach(b => add(g, cyl(.07, .05), '#111', -.05 + a, .07, 1.5 + b, FLAT)));
+  model(g, 'toycar', -.05, 1.55, .65, { ry: PI / 2 });
+  model(g, 'parking', 2.85, .65, .6); model(g, 'nissan', 2.3, -1.05, 1.6, { ry: -.45 });
 }
 function idExtra(g) {
   add(g, box(.45, .28, .2), '#222', 1.25, .14, 1.45); add(g, cyl(.11, .12), '#555', 1.25, .15, 1.6, FLAT); add(g, box(.12, .07, .1), '#39a900', 1.15, .31, 1.45);
-  add(g, tor(.27, .022), '#39a900', 2.25, .025, 1.25, FLAT).scale.y = .6; add(g, box(.16, .02, .24), '#eee', 2.25, .02, 1.48);
+  model(g, 'id_card', 2.25, 1.35, .6, { ry: -.2 });
 }
 function office(g) {
   add(g, box(.5, .07, .7), '#2b2f36', -2.6, .035, -.7, 0, .2); add(g, box(.38, .02, .15), '#9fe8c0', -2.63, .08, -.91, 0, .2);
@@ -241,5 +236,7 @@ export function showSet(scene, name) {
   let nuevo = false;
   if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); contacto(built[name]); scene.add(built[name]); nuevo = true; }
   for (const k in built) built[k].visible = k === name;
+  const cola = built[name]?.userData.cola;
+  if (cola?.length) cola.splice(0).forEach(cargar => cargar());
   return nuevo;
 }
