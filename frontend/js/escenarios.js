@@ -64,7 +64,7 @@ const box = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(.03, w * .3
 const cyl = (r, h, r2 = r, s = 40) => new THREE.CylinderGeometry(r, r2, h, s);
 const ball = r => new THREE.SphereGeometry(r, 40, 28);
 const tor = (r, t) => new THREE.TorusGeometry(r, t, 10, 40);
-const print = (g, w, h, t, x, y, z, rx = FLAT, rz = 0) => add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .8 }), x, y, z, rx, 0, rz);
+const print = (g, w, h, t, x, y, z, rx = FLAT, rz = 0) => add(g, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, alphaTest: .05 }), x, y, z, rx, 0, rz);
 const image = url => new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; dispatchEvent(new Event('escena-lista')); }), transparent: true, depthWrite: false });
 function words(x, list) { list.forEach(([s, px, py, font, color, rot = 0]) => { x.save(); x.translate(px, py); x.rotate(rot); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.fillText(s, 0, 0); x.restore(); }); }
 
@@ -81,13 +81,13 @@ function table(g) {
   add(g, box(6.2, .18, 4.8), new THREE.MeshPhysicalMaterial({ map: wood, bumpMap: wood, bumpScale: 1.2, roughness: .42, clearcoat: .6, clearcoatRoughness: .25 }), .2, -.093, .05);
 }
 function wall(g, t) {
-  const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, transparent: true }), .2, 1.5, -2.4);
+  const m = add(g, new THREE.PlaneGeometry(6.2, 2.8), new THREE.MeshBasicMaterial({ map: t, alphaTest: .5 }), .2, 1.5, -2.4);
   m.castShadow = false;
 }
 const panel = c => tex(1024, 512, (x, w, h) => { x.fillStyle = c; x.beginPath(); x.roundRect(0, 0, w, h, 48); x.fill(); });
 function lados(g, mapa) {
   const f = new THREE.Group(); g.add(f);
-  [[-3, Math.PI / 2], [3.4, -Math.PI / 2]].forEach(([x, ry]) => add(f, new THREE.PlaneGeometry(2.9, 3.1), new THREE.MeshBasicMaterial({ map: mapa, transparent: true, color: '#c9c9c9' }), x, 1.45, -1, 0, ry));
+  [[-3, Math.PI / 2], [3.4, -Math.PI / 2]].forEach(([x, ry]) => add(f, new THREE.PlaneGeometry(2.9, 3.1), new THREE.MeshBasicMaterial({ map: mapa, alphaTest: .5, color: '#c9c9c9' }), x, 1.45, -1, 0, ry));
 }
 function library(g) {
   const mapa = tex(2048, 1024, (x, w, h) => {
@@ -255,7 +255,7 @@ function charca(g) {
 function muro(g, es, en) {
   lados(g, muroTex('', ''));
   const f = new THREE.Group(); g.add(f);
-  add(f, new THREE.PlaneGeometry(6.4, 3.1), new THREE.MeshBasicMaterial({ map: muroTex(es, en), transparent: true }), .2, 1.45, -2.45);
+  add(f, new THREE.PlaneGeometry(6.4, 3.1), new THREE.MeshBasicMaterial({ map: muroTex(es, en), alphaTest: .5 }), .2, 1.45, -2.45);
 }
 function muroTex(es, en) {
   return tex(2048, 1024, (x, w, h) => {
@@ -353,6 +353,7 @@ export function showSet(scene, name) {
   let nuevo = false;
   if (!built[name] && SETS[name]) { built[name] = new THREE.Group(); SETS[name](built[name]); built[name].children.forEach(o => { if (o.position.z > 1.2) o.position.z += .25; }); contacto(built[name]); scene.add(built[name]); nuevo = true; }
   for (const k in built) built[k].visible = k === name;
+  built[name]?.traverse(o => { o.frustumCulled = false; });
   const orden = Object.keys(SETS), sig = orden[orden.indexOf(name) + 1];
   [name, sig].forEach(n => built[n]?.userData.cola?.splice(0).forEach(cargar => cargar()));
   return nuevo;

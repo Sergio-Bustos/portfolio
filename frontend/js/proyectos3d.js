@@ -54,7 +54,7 @@ const LID_OPEN = -15 * DEG, LID_CLOSED = 88 * DEG;
 
 // Celular: reposo (apoyado en su base) → protagonista (horizontal, frente a la cámara)
 const PHONE_REST = { pos: new THREE.Vector3(DOCK.x, 0.1 + PHONE.H / 2 * Math.cos(.2), DOCK.z - PHONE.H / 2 * Math.sin(.2)), rot: new THREE.Vector3(-.2, -.32, 0) };
-const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Vector3(0, 0, Math.PI / 2) };
+const PHONE_HERO = { pos: new THREE.Vector3(1.45, 1.05, 1.05), rot: new THREE.Vector3(0, -.08, 0) };
 
 // Cámara por fotogramas clave: objetivo, dirección desde el objetivo y encuadre (ancho/alto a cubrir)
 const KEYS = [
@@ -118,7 +118,7 @@ function screenMaterial(aspect) {
     return new THREE.ShaderMaterial({
         uniforms: {
             tA: { value: null }, tB: { value: null }, hasA: { value: 0 }, hasB: { value: 0 },
-            aspS: { value: aspect }, aspA: { value: 1.6 }, aspB: { value: 1.6 },
+            uExtra: { value: 1 }, aspS: { value: aspect }, aspA: { value: 1.6 }, aspB: { value: 1.6 },
             tsA: { value: new THREE.Vector2(1 / 1600, 1 / 900) }, tsB: { value: new THREE.Vector2(1 / 1600, 1 / 900) },
             uSharp: { value: QUALITY.sharpen }, uBias: { value: QUALITY.lodBias },
             aTop: { value: new THREE.Color() }, aBot: { value: new THREE.Color() },
@@ -132,7 +132,7 @@ function screenMaterial(aspect) {
             void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: /* glsl */`
             uniform sampler2D tA, tB;
-            uniform float hasA, hasB, aspS, aspA, aspB, panA, panB, uMix, uPower, uSharp, uBias;
+            uniform float uExtra, hasA, hasB, aspS, aspA, aspB, panA, panB, uMix, uPower, uSharp, uBias;
             uniform vec2 tsA, tsB;
             uniform vec3 aTop, aBot, bTop, bBot, uAccent, uAccent2, uOff;
             varying vec2 vUv;
@@ -141,8 +141,8 @@ function screenMaterial(aspect) {
                 float ty = 1.0 - uv.y, iy, ux = uv.x;
                 if (h >= 1.0) iy = ty / h + pan * (1.0 - 1.0 / h);   // más alta que la pantalla: se desplaza
                 else {                                                 // más baja: se amplía hasta cubrir TODA la pantalla
-                    iy = ty;                                           // (se recortan un poco los costados, sin franjas vacías)
-                    ux = 0.5 + (uv.x - 0.5) * h;
+                    iy = ty / uExtra + pan * (1.0 - 1.0 / uExtra);     // (se recortan un poco los costados, sin franjas vacías)
+                    ux = 0.5 + (uv.x - 0.5) * h / uExtra;
                 }
                 // La textura se muestrea SIEMPRE, antes de cualquier 'if': dentro de una rama las derivadas
                 // quedan indefinidas en el borde de la captura y la GPU elegía un mipmap erróneo
@@ -318,10 +318,11 @@ function buildRig(small) {
     body.castShadow = true; phone.add(body);
     const front = new THREE.Mesh(roundedPlane(PHONE.W - .03, PHONE.H - .03, .095), glass);
     front.position.z = PHONE.D / 2 + .0006; phone.add(front);
-    const phScreenMat = screenMaterial(PHONE.H / PHONE.W);   // la captura se ve en horizontal
-    const phScreen = new THREE.Mesh(roundedPlane(PHONE.W - .07, PHONE.H - .07, .075, true), phScreenMat);
+    const phScreenMat = screenMaterial(PHONE.W / PHONE.H);   // la captura se ve en horizontal
+    const phScreen = new THREE.Mesh(roundedPlane(PHONE.W - .07, PHONE.H - .07, .075), phScreenMat);
     phScreen.position.z = PHONE.D / 2 + .0012; phone.add(phScreen);
-    phScreenMat.uniforms.aspS.value = (PHONE.H - .07) / (PHONE.W - .07);
+    phScreenMat.uniforms.aspS.value = (PHONE.W - .07) / (PHONE.H - .07);
+    phScreenMat.uniforms.uExtra.value = 1.5;   // capturas anchas: se amplían un poco para poder bajar
     const island = new THREE.Mesh(roundedPlane(.17, .046, .023), glass);
     island.position.set(0, PHONE.H / 2 - .085, PHONE.D / 2 + .0018); phone.add(island);
     const bump = new THREE.Mesh(roundedSlab(.3, .3, .03, .075, .01), graphite);
@@ -467,7 +468,7 @@ function renderProject(p, theme, sc = 1) {
     );
     P.uMix.value = 0;
     P.uPower.value = smooth(range(t, 0.62, 0.76));
-    P.panA.value = smooth(range(t, 0.78, 0.98));
+    P.panA.value = smooth(range(t, 0.64, 0.98));
 
     // Cámara: fotogramas clave + encuadre que se adapta al tamaño del escenario
     const cam = E.camera;
