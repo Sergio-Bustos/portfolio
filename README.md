@@ -1,156 +1,98 @@
 <div align="center">
- 
-## Portafolio Personal — Sergio Andrés Bustos
- 
-<img src="images/favicon.ico" width="100" alt="Logo SB">
- 
-<hr>
- 
+
+<img src="images/favicon.ico" width="96" alt="Logo SB">
+
+# Sergio Bustos · Portafolio
+
+**Desarrollador de software · Palmira, Colombia**
+
+Portafolio web con intro y proyectos en 3D, controlados por el scroll.
+
+[![Ver sitio](https://img.shields.io/badge/Ver_sitio-en_línea-8B5CF6?style=for-the-badge)](https://portfolio-6sd.pages.dev/)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-sergioabustosm-0A66C2?style=for-the-badge)](https://www.linkedin.com/in/sergioabustosm)
+[![GitHub](https://img.shields.io/badge/GitHub-Sergio--Bustos-181717?style=for-the-badge&logo=github)](https://github.com/Sergio-Bustos)
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-0.170-000000?logo=threedotjs&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
+
 </div>
- 
-**Sitio web personal que presenta mi perfil como desarrollador, mis proyectos y habilidades técnicas.**
- 
-[![HTML5](https://img.shields.io/badge/HTML5-Semántico-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/es/docs/Web/HTML)
-[![CSS3](https://img.shields.io/badge/CSS3-Custom_Design-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/es/docs/Web/CSS)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/es/docs/Web/JavaScript)
-[![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
-[![Bootstrap Icons](https://img.shields.io/badge/Bootstrap_Icons-1.11-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://icons.getbootstrap.com/)
-[![Google Fonts](https://img.shields.io/badge/Google_Fonts-Plus_Jakarta_Sans-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://fonts.google.com/)
-[![IntersectionObserver](https://img.shields.io/badge/Intersection_Observer-Scroll_Reveal-FF6B35?style=for-the-badge&logo=javascript&logoColor=white)](https://developer.mozilla.org/es/docs/Web/API/Intersection_Observer_API)
-[![localStorage](https://img.shields.io/badge/localStorage-Theme_Persistence-34A853?style=for-the-badge&logo=javascript&logoColor=white)](https://developer.mozilla.org/es/docs/Web/API/Window/localStorage)
- 
+
 ---
- 
-## 📖 ¿Qué es este portafolio?
- 
-Este es mi sitio web personal como desarrollador de software. Presenta mi perfil, proyectos destacados, habilidades técnicas y certificados obtenidos. El diseño es completamente propio, sin plantillas externas, con soporte para **modo oscuro y claro**, animaciones de entrada al hacer scroll, y un sistema de navegación activa sincronizado con el desplazamiento de la página.
- 
-> Diseño responsive optimizado para escritorio y móvil, con énfasis en rendimiento, accesibilidad y experiencia de usuario.
- 
----
- 
-## 🧩 Características principales
- 
-- 🌙 **Tema oscuro/claro** — Toggle persistente con `localStorage`, sin parpadeo al recargar
-- 🎞️ **Scroll reveal** — Animaciones de entrada suaves al hacer scroll usando `IntersectionObserver`
-- 🔗 **Navegación activa** — Enlace de nav sincronizado en tiempo real con la sección visible
-- 📊 **Barras de progreso animadas** — Se activan al entrar al viewport con `IntersectionObserver`
-- 🧭 **Navbar dinámico** — Sombra adaptativa al desplazarse con scroll listener pasivo
-- ✨ **Rediseño "Voltaje"** — Fondo con red de partículas y pulsos de energía, aurora animada, cards de cristal con tilt 3D y borde luminoso que sigue al cursor
-- 🎬 **Animaciones** — Preloader con cortina, título letra por letra, máquina de escribir, timeline que se dibuja con el scroll, contadores, botones magnéticos y transición circular al cambiar de tema
-- 🔤 **Habilidades en texto** — Chips que saltan en cascada y flotan, sin imágenes ni SVG
-- 📄 **Descarga de certificados** — PDFs descargables directamente desde el sitio
-- 📱 **Responsive completo** — Layout adaptable a cualquier tamaño de pantalla
- 
----
- 
-## ⚙️ Tecnologías utilizadas
- 
-### 🖥️ Frontend
- 
-| Tecnología | Uso |
-|------------|-----|
-| HTML5 | Estructura semántica y accesible con etiquetas correctas |
-| CSS3 | Sistema de diseño propio con variables CSS (`--accent`, `--bg`, `--radius`, etc.) |
-| JavaScript ES6+ | Theme toggle, scroll reveal, nav activo y animaciones |
-| Bootstrap 5.3 | Grid system, componentes responsivos y utilidades |
-| Bootstrap Icons 1.11 | Íconos SVG para redes sociales, navegación y UI general |
- 
-### 🔤 Tipografía
- 
-| Fuente | Uso |
-|--------|-----|
-| Plus Jakarta Sans | Fuente principal para cuerpo y UI (pesos 300–800) |
-| Space Grotesk | Títulos y números grandes |
-| JetBrains Mono | Etiquetas de tecnología y elementos tipo código |
- 
-### 🌐 APIs Web nativas
- 
-| API | Uso |
-|-----|-----|
-| IntersectionObserver API | Scroll reveal y animación de barras de progreso |
-| localStorage API | Persistencia del tema seleccionado entre sesiones |
-| Scroll Event API | Sombra dinámica del navbar y detección de sección activa |
- 
-### 🎨 Sistema de diseño
- 
-| Elemento | Detalle |
-|----------|---------|
-| Tema oscuro | `--bg: #05060B`, `--accent: #22D3EE`, `--accent2: #8B5CF6`, `--accent3: #FBBF24` |
-| Tema claro | `--bg: #F2F5FC`, `--accent: #0891B2` |
-| Radio de bordes | `--radius: 18px`, `--radius-sm: 10px`, `--radius-xs: 6px` |
-| Transición global | `cubic-bezier(0.4, 0, 0.2, 1)` en 320ms |
-| Animación flotante | CSS `@keyframes` con `animation-delay` por variable `--delay` |
- 
----
- 
-## 📁 Estructura del proyecto
- 
-```
-portfolio/
-├── index.html                        # Página principal (raíz)
-├── frontend/
-│   ├── html/
-│   │   └── certificado*.html         # Páginas de certificados
-│   ├── css/                          # Hojas de estilos
-│   └── js/                           # Scripts y traducciones
-├── resources/                        # Audio y video (MP4, M4A, etc.)
-├── images/                           # Imágenes e íconos
-├── docs/
-│   └── ...                           # Certificados y CV en PDF
-├── README.md
-└── .vscode/
+
+## ✨ Qué incluye
+
+- **Intro en 3D:** el logo SB avanza con el scroll.
+- **Proyectos en 3D:** cada uno se muestra en un portátil y un celular, con su propio escenario.
+- **Español e inglés:** se cambia con un botón y el sitio recuerda la elección.
+- **Música y sonido de clic:** la música empieza apagada.
+- **Formulario de contacto:** envía al correo con [Web3Forms](https://web3forms.com/), sin servidor propio.
+- **Hoja de vida y certificados** en PDF.
+- **Año automático:** se toma de la fecha del dispositivo.
+- **Diseño adaptable** a computador y celular, en modo oscuro.
+
+## 🚀 Proyectos destacados
+
+| # | Proyecto | Tipo | Enlaces |
+|:-:|---|---|---|
+| 01 | **NoteFlow**: notas con cuenta propia | Fullstack | [Código](https://github.com/Sergio-Bustos/NoteFlow) · [Web](https://noteflow-production-a5ed.up.railway.app/) |
+| 02 | **CV Web**: este portafolio | Frontend | [Código](https://github.com/Sergio-Bustos/portfolio) |
+| 03 | **Cambio Climático**: página educativa | Frontend | [Código](https://github.com/Sergio-Bustos/Cambio-Climatico) · [Web](https://cambio-climatico-5q2.pages.dev/) |
+| 04 | **Parking Center S.A.S**: cobro de parqueadero | Escritorio | [Código](https://github.com/Sergio-Bustos/Parking-Center-S.A.S) · [Instalar](https://parking-center-s-a-s.pages.dev/) |
+| 05 | **Carnetización Digital**: carnets con verificación QR | Fullstack | [Código](https://github.com/Sergio-Bustos/carnet_flask) |
+| 06 | **developer-os**: proyectos, tareas y estudio | Fullstack | [Código](https://github.com/Sergio-Bustos/developer-os) · [Web](https://developer-os-steel.vercel.app/) |
+| 07 | **Herencia Culinaria**: carta digital | Frontend | [Código](https://github.com/Sergio-Bustos/Herencia-Culinaria) · [Web](https://herencia-culinaria.pages.dev/) |
+| 08 | **Ñam**: domicilios de comida rápida (en desarrollo) | Fullstack | [Código](https://github.com/Sergio-Bustos/Nam) · [Web](https://nam-7xk.pages.dev/) |
+| 09 | **Cuentas de cobro SENA**: documentos y revisiones | Fullstack | [Código](https://github.com/JDMMonsalve/CDC-SENA) |
+| 10 | **Forma3DAI**: modelos 3D en el navegador | Frontend | [Código](https://github.com/Sergio-Bustos/Forma3DAI) · [Web](https://forma3dai.pages.dev/) |
+
+## 💻 Ejecutarlo en local
+
+El 3D usa módulos de JavaScript, así que **necesita un servidor local**: abrir `index.html` con doble clic no es suficiente. También requiere internet, porque las librerías se cargan desde un CDN.
+
+```bash
+git clone https://github.com/Sergio-Bustos/portfolio.git
+cd portfolio
+python -m http.server 8000
 ```
 
-La página principal `index.html` permanece en la raíz. Las páginas de certificados
-están en `frontend/html`; los estilos y scripts se guardan en `frontend/css` y
-`frontend/js`, respectivamente.
- 
----
- 
-## 🚀 Cómo visualizarlo
- 
-No requiere instalación ni servidor. Solo abre el archivo directamente en tu navegador:
- 
-```bash
-# Opción 1 — Abrir directamente
-# Abre index.html en el navegador
- 
-# Opción 2 — Servidor local con VS Code
-# Abre index.html con Live Server
- 
-# Opción 3 — Servidor local con Python
-# Ejecuta desde la raíz del proyecto
-python -m http.server 8000
-# Luego abre: http://localhost:8000/
+Luego abre <http://localhost:8000>. También sirve la extensión **Live Server** de VS Code.
+
+## 📁 Estructura
+
 ```
- 
----
- 
-## 📜 Certificados incluidos
- 
-| Certificado | Tecnología |
-|-------------|-----------|
-| Técnico en Programación de Software | SENA |
-| HTML y CSS | Fundamentos web |
-| Python | Variables y estructuras |
-| POO | Programación Orientada a Objetos |
-| Flask | Desarrollo web con Python |
-| SCRUM | Metodología ágil |
-| Inglés | Comunicación técnica |
-| Marca Personal | Desarrollo profesional |
- 
----
- 
+portfolio/
+├── index.html          # Página principal
+├── frontend/
+│   ├── html/           # Páginas de certificados
+│   ├── css/            # Estilos
+│   └── js/             # Animaciones, 3D, idiomas, música y contacto
+├── images/
+│   ├── proyectos/      # Capturas de cada proyecto
+│   └── escenas/        # Modelos 3D de los escenarios
+├── docs/               # Hoja de vida y certificados (PDF)
+└── resources/          # Audio
+```
+
+## 🖼️ Capturas de los proyectos
+
+Cada carpeta en `images/proyectos/` tiene tres imágenes:
+
+| Archivo | Se ve en | Medida recomendada |
+|---|---|---|
+| `1-pc-inicial.webp` | Portátil, al inicio | 1920 × 1093 px |
+| `2-pc-scroll.webp` | Portátil, al bajar | 1920 × 1600 px |
+| `3-celular.webp` | Celular | 1080 × 2343 px o más alta, sin espacios vacíos |
+
+En el celular, deja libre la parte central de arriba: ahí va la isla de la pantalla.
+
+## 📜 Certificados
+
+Técnico en Programación de Software · HTML y CSS · Python · Programación Orientada a Objetos · Flask · SCRUM · Hacking Ético · Inglés · Marca Personal
+
 ## 👤 Autor
- 
-**Sergio Andrés Bustos Mondragón** — Desarrollador Frontend  
- 
----
- 
-<div align="center">
-  <span style="font-weight: 900; font-size: 1.1em;">"El código limpio no se escribe, se refactoriza."</span>
-  <br><br>
-  Hecho con 💙 por Sergio Bustos · 2025
-</div>
- 
+
+**Sergio Andrés Bustos Mondragón**
+Desarrollador de software y futuro ingeniero eléctrico.
