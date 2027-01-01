@@ -50,7 +50,7 @@ const SHOT_ASPECT = 1920 / 1093;     // proporción de las capturas de PC (1920�
 const SCREEN = { W: 2.8, H: 2.8 / SHOT_ASPECT };  // pantalla del laptop con la MISMA proporción: la captura calza completa, sin recortar los costados
 const LID = { W: 3.0, H: SCREEN.H + 0.25 };       // tapa: marco de ~0.125 alrededor de la pantalla
 const LID_CY = LID.H / 2;                         // centro vertical de la tapa (su borde inferior queda en la bisagra)
-const LID_OPEN = -15 * DEG, LID_CLOSED = 88 * DEG;
+const LID_OPEN = -15 * DEG;
 
 // Celular: reposo (apoyado en su base) → protagonista (horizontal, frente a la cámara)
 const PHONE_REST = { pos: new THREE.Vector3(DOCK.x, 0.1 + PHONE.H / 2 * Math.cos(.2), DOCK.z - PHONE.H / 2 * Math.sin(.2)), rot: new THREE.Vector3(-.2, -.32, 0) };
@@ -443,21 +443,21 @@ function renderProject(p, theme, sc = 1) {
     glow.visible = ring.visible = false;
 
     p.ult = performance.now();
-    const t = p.p, e = p.enter;
+    const t = p.p;
 
-    // Entrada: el equipo aparece y la tapa se abre mientras la sección llega
+    // Entrada: el equipo aparece ya abierto y encendido
     rig.position.y = 0;
     rig.rotation.y = 0;
-    lidPivot.rotation.x = lerp(LID_CLOSED, LID_OPEN, ease(range(e, 0.15, 0.92)));
+    lidPivot.rotation.x = LID_OPEN;
 
     // Pantalla del PC: captura 1 → (barrido) captura 2, que luego se desplaza;
     // se atenúa un poco cuando el foco pasa al celular (profundidad)
-    L.uPower.value = smooth(range(e, 0.55, 0.97)) * (1 - 0.4 * smooth(range(t, 0.62, 0.82)));
+    L.uPower.value = 1 - 0.4 * smooth(range(t, 0.62, 0.82));
     L.uMix.value = ease(range(t, 0.16, 0.42));
     L.panA.value = smooth(range(t, 0.02, 0.20)) * 0.25;
     L.panB.value = smooth(range(t, 0.40, 0.64));
 
-    // Celular: se levanta, gira a horizontal y se enciende con la captura 3
+    // Celular: encendido desde el inicio con la captura 3; se levanta y pasa al frente
     const pm = ease(range(t, 0.50, 0.80));
     phone.position.lerpVectors(PHONE_REST.pos, PHONE_HERO.pos, pm);
     phone.position.y += Math.sin(pm * Math.PI) * 0.18;
@@ -467,7 +467,7 @@ function renderProject(p, theme, sc = 1) {
         lerp(PHONE_REST.rot.z, PHONE_HERO.rot.z, ease(range(t, 0.56, 0.80)))
     );
     P.uMix.value = 0;
-    P.uPower.value = smooth(range(t, 0.62, 0.76));
+    P.uPower.value = 1;
     P.panA.value = smooth(range(t, 0.64, 0.98));
 
     // Cámara: fotogramas clave + encuadre que se adapta al tamaño del escenario
@@ -536,7 +536,7 @@ const projects = articles.map(el => ({
     steps: [...el.querySelectorAll('.p3d-step')],
     shots: (el.dataset.shots || '').split('|').map(s => s.trim()).filter(Boolean),
     tex: [null, null, null], requested: false,
-    p: 0, tp: 0, enter: 0, te: 0, mx: 0, my: 0, tmx: 0, tmy: 0,
+    p: 0, tp: 0, mx: 0, my: 0, tmx: 0, tmy: 0,
     flow: false, visible: false, dirty: true, ready: false, step: -1, lastBar: -1,
     canvas: null, ctx: null, w: 0, h: 0
 }));
@@ -657,7 +657,6 @@ function measure() {
         p.tp = clamp((g.top + g.H - (g.spTop - y)) / Math.max(1, g.spH));
         // posición real del bloque fijado (sticky): natural → fijo arriba → empujado por el final del artículo
         const pos = Math.min(Math.max(g.spTop - g.H - y, g.top), g.spTop + g.spH - g.H - y);
-        p.te = clamp(1 - (pos - g.top) / (vh * 0.85));
         const aTop = g.A - y, aBot = aTop + g.Ah;
         const dist = aBot < 0 ? -aBot : aTop > vh ? aTop - vh : 0;
         if (dist < vh * 2.5) requestShots(p);
@@ -680,15 +679,14 @@ function frame(now) {
         active = true;
     }
     projects.forEach(p => {
-        const dp = p.tp - p.p, de = p.te - p.enter, dx = p.tmx - p.mx, dy = p.tmy - p.my;
-        const moving = Math.abs(p.vel || 0) > 1e-4 || Math.abs(dp) > 1e-4 || Math.abs(de) > 1e-4 || Math.abs(dx) > 1e-3 || Math.abs(dy) > 1e-3;
+        const dp = p.tp - p.p, dx = p.tmx - p.mx, dy = p.tmy - p.my;
+        const moving = Math.abs(p.vel || 0) > 1e-4 || Math.abs(dp) > 1e-4 || Math.abs(dx) > 1e-3 || Math.abs(dy) > 1e-3;
         if (moving) {
             if (reduced) p.p = p.tp;
             else {
                 const dt = Math.min(50, ms || 16) / 1000, w = 9, d = p.p - p.tp, m = ((p.vel || 0) + w * d) * dt, ex = Math.exp(-w * dt);
                 p.vel = ((p.vel || 0) - w * m) * ex; p.p = p.tp + (d + m) * ex;
             }
-            p.enter = Math.abs(de) > 1e-4 ? p.enter + de * k : p.te;
             p.mx += dx * k; p.my += dy * k;
             active = true;
         }
