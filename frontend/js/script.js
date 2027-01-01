@@ -1,5 +1,5 @@
-// Año del pie de página: lo toma del reloj del navegador, no hay que editarlo cada año
-try { var _anio = document.getElementById('anio'); if (_anio) _anio.textContent = new Date().getFullYear(); } catch (e) {}
+// Año actual (portada, título de proyectos y pie de página): lo toma del reloj del dispositivo, no hay que editarlo cada año
+try { var _anio = new Date().getFullYear(); document.querySelectorAll('#anio, .anio-actual').forEach(function (el) { el.textContent = _anio; }); } catch (e) {}
 
 // ============================================================
 // SCRIPT PRINCIPAL — PORTAFOLIO PERSONAL
